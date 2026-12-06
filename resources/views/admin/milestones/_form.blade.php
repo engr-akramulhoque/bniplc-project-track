@@ -1,0 +1,9 @@
+<div class="section-card p-3 p-lg-4">
+    <div class="mb-3"><label class="form-label">Milestone title *</label><input name="title" class="form-control" maxlength="180" required value="{{ old('title', $milestone->title) }}">@error('title')<div class="text-danger small">{{ $message }}</div>@enderror</div>
+    <div class="mb-3"><label class="form-label">Description</label><textarea name="description" class="form-control" rows="3">{{ old('description', $milestone->description) }}</textarea>@error('description')<div class="text-danger small">{{ $message }}</div>@enderror</div>
+    <div class="row g-3"><div class="col-md-4"><label class="form-label">Target date *</label><input type="date" name="target_date" class="form-control" required value="{{ old('target_date', $milestone->target_date?->format('Y-m-d')) }}">@error('target_date')<div class="text-danger small">{{ $message }}</div>@enderror</div>
+    <div class="col-md-4"><label class="form-label">Completed date</label><input type="date" name="completed_at" class="form-control" value="{{ old('completed_at', $milestone->completed_at?->format('Y-m-d')) }}"></div>
+    <div class="col-md-4"><label class="form-label">Status *</label><select name="status" class="form-select" required>@foreach($statuses as $value=>$label)<option value="{{ $value }}" @selected(old('status',$milestone->status)===$value)>{{ $label }}</option>@endforeach</select>@error('status')<div class="text-danger small">{{ $message }}</div>@enderror</div></div>
+    <div class="mt-3 mb-3"><label class="form-label">Display order</label><input type="number" min="0" name="sort_order" class="form-control" value="{{ old('sort_order', $milestone->sort_order ?? 0) }}"></div>
+    <div class="d-flex gap-2"><button class="btn btn-primary">Save milestone</button><a href="{{ route('admin.projects.milestones.index',$project) }}" class="btn btn-light">Cancel</a></div>
+</div>
