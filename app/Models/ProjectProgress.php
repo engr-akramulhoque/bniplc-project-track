@@ -31,7 +31,7 @@ class ProjectProgress extends Model
             return 0.0;
         }
 
-        $weighted = $active->sum(fn ($activity) => (float) $activity->weight * (float) $activity->completion_percentage);
+        $weighted = $active->sum(fn($activity) => (float) $activity->weight * (float) $activity->completion_percentage);
         return round($weighted / 100, 2);
     }
 

@@ -15,8 +15,15 @@ class ProjectActivity extends Model
     ];
 
     protected $fillable = [
-        'project_id', 'project_progress_id', 'name', 'description',
-        'weight', 'completion_percentage', 'status', 'sort_order', 'is_active',
+        'project_id',
+        'project_progress_id',
+        'name',
+        'description',
+        'weight',
+        'completion_percentage',
+        'status',
+        'sort_order',
+        'is_active',
     ];
 
     protected function casts(): array

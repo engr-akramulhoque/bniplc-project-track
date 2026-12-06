@@ -60,7 +60,7 @@ class Project extends Model
             return 0.0;
         }
 
-        $weighted = $active->sum(fn ($category) => (float) $category->weight * (float) $category->progress);
+        $weighted = $active->sum(fn($category) => (float) $category->weight * (float) $category->progress);
         return round($weighted / 100, 2);
     }
 

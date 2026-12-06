@@ -20,20 +20,20 @@ class WelcomeController extends Controller
         ];
 
         $allProjects = (clone $baseQuery)
-            ->with(['categories' => fn ($query) => $query->where('is_active', true), 'categories.activities' => fn ($query) => $query->where('is_active', true)])
+            ->with(['categories' => fn($query) => $query->where('is_active', true), 'categories.activities' => fn($query) => $query->where('is_active', true)])
             ->get();
 
         $averageProgress = $allProjects->isEmpty()
             ? 0
-            : round($allProjects->avg(fn (Project $project) => $project->progress), 1);
+            : round($allProjects->avg(fn(Project $project) => $project->progress), 1);
 
         $projects = Project::query()
             ->where('status', '!=', 'archived')
             ->with([
-                'categories' => fn ($query) => $query->where('is_active', true),
-                'categories.activities' => fn ($query) => $query->where('is_active', true),
+                'categories' => fn($query) => $query->where('is_active', true),
+                'categories.activities' => fn($query) => $query->where('is_active', true),
                 'milestones',
-                'updates' => fn ($query) => $query->where('status', 'published')->orderByDesc('published_at')->limit(3),
+                'updates' => fn($query) => $query->where('status', 'published')->orderByDesc('published_at')->limit(3),
             ])
             ->when($request->filled('search'), function ($query) use ($request) {
                 $search = trim($request->string('search')->toString());
@@ -43,12 +43,12 @@ class WelcomeController extends Controller
                         ->orWhere('location', 'like', "%{$search}%");
                 });
             })
-            ->when($request->filled('status'), fn ($query) => $query->where('status', $request->string('status')->toString()))
+            ->when($request->filled('status'), fn($query) => $query->where('status', $request->string('status')->toString()))
             ->latest()
             ->get();
 
-        $projectProgress = $allProjects->sortByDesc(fn (Project $project) => $project->progress)
-            ->take(10)->values()->map(fn (Project $project) => [
+        $projectProgress = $allProjects->sortByDesc(fn(Project $project) => $project->progress)
+            ->take(10)->values()->map(fn(Project $project) => [
                 'name' => $project->name,
                 'code' => $project->project_code,
                 'progress' => $project->progress,
@@ -64,8 +64,12 @@ class WelcomeController extends Controller
         $publicReportLinksEnabled = ! config('project-reporting.secure_url');
 
         return view('welcome', compact(
-            'statistics', 'averageProgress', 'projects', 'projectProgress',
-            'statusChart', 'publicReportLinksEnabled'
+            'statistics',
+            'averageProgress',
+            'projects',
+            'projectProgress',
+            'statusChart',
+            'publicReportLinksEnabled'
         ));
     }
 }

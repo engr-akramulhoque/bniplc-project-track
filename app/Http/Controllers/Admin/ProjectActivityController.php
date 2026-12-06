@@ -23,7 +23,7 @@ class ProjectActivityController extends Controller
             'project' => $project,
             'category' => $category,
             'activities' => $activities,
-            'activeWeight' => round($activities->where('is_active', true)->sum(fn ($item) => (float) $item->weight), 2),
+            'activeWeight' => round($activities->where('is_active', true)->sum(fn($item) => (float) $item->weight), 2),
             'activeCount' => $activities->where('is_active', true)->count(),
             'categoryProgress' => $category->progress,
             'projectProgress' => $project->progress,
@@ -114,7 +114,7 @@ class ProjectActivityController extends Controller
             'activities.*.is_active' => ['nullable', 'boolean'],
         ], ['activities.*.weight.regex' => 'Weights may contain no more than two decimal places.']);
 
-        $submittedIds = collect($validated['activities'])->keys()->map(fn ($id) => (int) $id)->sort()->values();
+        $submittedIds = collect($validated['activities'])->keys()->map(fn($id) => (int) $id)->sort()->values();
         $existingIds = $category->activities()->pluck('id')->sort()->values();
         if ($submittedIds->all() !== $existingIds->all()) {
             return back()->withErrors(['activities' => 'The activity list changed. Reload the page and try again.'])->withInput();
@@ -134,10 +134,10 @@ class ProjectActivityController extends Controller
             ];
         }
 
-        $hasActiveActivities = collect($allocation)->contains(fn ($item) => $item['is_active']);
+        $hasActiveActivities = collect($allocation)->contains(fn($item) => $item['is_active']);
         $mustTotalOneHundred = $category->is_active || $hasActiveActivities;
         if (($mustTotalOneHundred && $totalHundredths !== 10000) || (!$mustTotalOneHundred && $totalHundredths !== 0)) {
-            return back()->withErrors(['activities' => 'Active activity weights must total exactly 100.00% within this category. Current total: '.number_format($totalHundredths / 100, 2).'%'])->withInput();
+            return back()->withErrors(['activities' => 'Active activity weights must total exactly 100.00% within this category. Current total: ' . number_format($totalHundredths / 100, 2) . '%'])->withInput();
         }
 
         DB::transaction(function () use ($project, $category, $allocation) {
@@ -150,7 +150,7 @@ class ProjectActivityController extends Controller
         });
 
         return redirect()->route('admin.projects.categories.activities.index', [$project, $category->id])
-            ->with('success', 'Activity weights and activation status saved. Active activity weights total '.number_format($totalHundredths / 100, 2). '%.');
+            ->with('success', 'Activity weights and activation status saved. Active activity weights total ' . number_format($totalHundredths / 100, 2) . '%.');
     }
 
     private function validateActivity(Request $request, ProjectProgress $category, ?ProjectActivity $activity = null): array

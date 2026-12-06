@@ -24,7 +24,7 @@ class ProjectUpdateController extends Controller
 {
     public function index(Project $project): View
     {
-        return view('admin.updates.index', ['project' => $project, 'updates' => $project->updates()->with(['creator','activity','category','attachments','notification'])->paginate(15)]);
+        return view('admin.updates.index', ['project' => $project, 'updates' => $project->updates()->with(['creator', 'activity', 'category', 'attachments', 'notification'])->paginate(15)]);
     }
 
     public function create(Project $project): View
@@ -36,7 +36,7 @@ class ProjectUpdateController extends Controller
     {
         $data = $this->validated($request, $project);
         $record = DB::transaction(function () use ($request, $project, $data) {
-            $update = $project->updates()->create($this->payload($data) + ['created_by' => $request->user()->id, 'status' => 'draft']);
+            $update = $project->projectUpdate()->create($this->payload($data) + ['created_by' => $request->user()->id, 'status' => 'draft']);
             $this->storeAttachments($request, $update);
             return $update;
         });
@@ -47,14 +47,14 @@ class ProjectUpdateController extends Controller
     public function edit(Project $project, ProjectUpdate $update): View
     {
         $this->assertProject($project, $update);
-        abort_unless(in_array($update->status, ['draft','rejected'], true), 403, 'Only draft or rejected updates can be edited.');
+        abort_unless(in_array($update->status, ['draft', 'rejected'], true), 403, 'Only draft or rejected updates can be edited.');
         return view('admin.updates.edit', ['project' => $project, 'update' => $update->load('attachments'), 'categories' => $project->categories()->with('activities')->get()]);
     }
 
     public function update(Request $request, Project $project, ProjectUpdate $update): RedirectResponse
     {
         $this->assertProject($project, $update);
-        abort_unless(in_array($update->status, ['draft','rejected'], true), 403);
+        abort_unless(in_array($update->status, ['draft', 'rejected'], true), 403);
         $data = $this->validated($request, $project);
         DB::transaction(function () use ($request, $update, $data) {
             $update->update($this->payload($data) + ['status' => 'draft', 'review_note' => null, 'rejected_at' => null]);
@@ -66,7 +66,7 @@ class ProjectUpdateController extends Controller
     public function submit(Project $project, ProjectUpdate $update): RedirectResponse
     {
         $this->assertProject($project, $update);
-        abort_unless(in_array($update->status, ['draft','rejected'], true), 403);
+        abort_unless(in_array($update->status, ['draft', 'rejected'], true), 403);
         if ($update->update_type === 'progress' && (!$update->project_activity_id || $update->proposed_completion === null)) {
             throw ValidationException::withMessages(['project_activity_id' => 'A progress update must reference an activity and proposed completion percentage.']);
         }
@@ -104,10 +104,13 @@ class ProjectUpdateController extends Controller
                         'status' => ProjectActivity::statusForCompletion($next, $activity->status),
                     ]);
                     ActivityProgressHistory::create([
-                        'project_id' => $project->id, 'project_activity_id' => $activity->id,
-                        'project_update_id' => $locked->id, 'changed_by' => auth()->id(),
+                        'project_id' => $project->id,
+                        'project_activity_id' => $activity->id,
+                        'project_update_id' => $locked->id,
+                        'changed_by' => auth()->id(),
                         'previous_completion' => number_format($previous, 2, '.', ''),
-                        'new_completion' => number_format($next, 2, '.', ''), 'applied_at' => now(),
+                        'new_completion' => number_format($next, 2, '.', ''),
+                        'applied_at' => now(),
                     ]);
                     $locked->progress_applied_at = now();
                 }
@@ -135,7 +138,8 @@ class ProjectUpdateController extends Controller
                 SendProjectUpdateNotification::dispatch($notification->id);
             } catch (Throwable $exception) {
                 $notification->forceFill([
-                    'status' => 'failed', 'failed_at' => now(),
+                    'status' => 'failed',
+                    'failed_at' => now(),
                     'last_error' => mb_substr($exception->getMessage(), 0, 60000),
                 ])->save();
             }
@@ -164,11 +168,11 @@ class ProjectUpdateController extends Controller
     public function reject(Request $request, Project $project, ProjectUpdate $update): RedirectResponse
     {
         $this->assertProject($project, $update);
-        $data = $request->validate(['review_note' => ['required','string','max:3000']]);
+        $data = $request->validate(['review_note' => ['required', 'string', 'max:3000']]);
         $locked = DB::transaction(function () use ($update, $data) {
             $record = ProjectUpdate::whereKey($update->id)->lockForUpdate()->firstOrFail();
             if ($record->status !== 'pending') throw ValidationException::withMessages(['status' => 'Only pending updates can be rejected.']);
-            $record->update(['status' => 'rejected','review_note' => $data['review_note'],'reviewed_by' => auth()->id(),'rejected_at' => now()]);
+            $record->update(['status' => 'rejected', 'review_note' => $data['review_note'], 'reviewed_by' => auth()->id(), 'rejected_at' => now()]);
             return $record;
         });
         return back()->with('success', 'Update rejected. It has not changed official progress.');
@@ -177,7 +181,7 @@ class ProjectUpdateController extends Controller
     public function destroy(Project $project, ProjectUpdate $update): RedirectResponse
     {
         $this->assertProject($project, $update);
-        abort_unless(in_array($update->status, ['draft','rejected'], true), 403, 'Pending or published updates cannot be deleted.');
+        abort_unless(in_array($update->status, ['draft', 'rejected'], true), 403, 'Pending or published updates cannot be deleted.');
         foreach ($update->attachments as $attachment) Storage::disk($attachment->disk)->delete($attachment->path);
         $update->delete();
         return redirect()->route('admin.projects.updates.index', $project)->with('success', 'Update deleted.');
@@ -192,19 +196,20 @@ class ProjectUpdateController extends Controller
 
     public function history(Project $project): View
     {
-        return view('admin.updates.history', ['project' => $project, 'histories' => $project->progressHistories()->with(['activity.category','update','activity'])->paginate(20)]);
+        return view('admin.updates.history', ['project' => $project, 'histories' => $project->progressHistories()->with(['activity.category', 'update', 'activity'])->paginate(20)]);
     }
 
     private function validated(Request $request, Project $project): array
     {
         $validated = $request->validate([
-            'title' => ['required','string','max:180'], 'body' => ['required','string','max:30000'],
+            'title' => ['required', 'string', 'max:180'],
+            'body' => ['required', 'string', 'max:30000'],
             'update_type' => ['required', Rule::in(array_keys(ProjectUpdate::TYPES))],
-            'project_progress_id' => ['nullable','integer', Rule::exists('project_progress','id')->where('project_id',$project->id)],
-            'project_activity_id' => ['nullable','integer', Rule::exists('project_activities','id')->where('project_id',$project->id)],
-            'proposed_completion' => ['nullable','numeric','min:0','max:100','regex:/^\d{1,3}(\.\d{1,2})?$/'],
-            'attachments' => ['nullable','array','max:10'],
-            'attachments.*' => ['file','max:10240','mimes:pdf,jpg,jpeg,png,webp,doc,docx,xls,xlsx'],
+            'project_progress_id' => ['nullable', 'integer', Rule::exists('project_progress', 'id')->where('project_id', $project->id)],
+            'project_activity_id' => ['nullable', 'integer', Rule::exists('project_activities', 'id')->where('project_id', $project->id)],
+            'proposed_completion' => ['nullable', 'numeric', 'min:0', 'max:100', 'regex:/^\d{1,3}(\.\d{1,2})?$/'],
+            'attachments' => ['nullable', 'array', 'max:10'],
+            'attachments.*' => ['file', 'max:10240', 'mimes:pdf,jpg,jpeg,png,webp,doc,docx,xls,xlsx'],
         ], ['proposed_completion.regex' => 'Completion must have no more than two decimal places.']);
 
         if (!empty($validated['project_activity_id'])) {
@@ -226,7 +231,9 @@ class ProjectUpdateController extends Controller
     private function payload(array $data): array
     {
         return [
-            'title' => $data['title'], 'body' => $data['body'], 'update_type' => $data['update_type'],
+            'title' => $data['title'],
+            'body' => $data['body'],
+            'update_type' => $data['update_type'],
             'project_progress_id' => $data['project_progress_id'] ?? null,
             'project_activity_id' => $data['project_activity_id'] ?? null,
             'proposed_completion' => $data['update_type'] === 'progress' ? $data['proposed_completion'] : null,
@@ -236,10 +243,14 @@ class ProjectUpdateController extends Controller
     private function storeAttachments(Request $request, ProjectUpdate $update): void
     {
         foreach ($request->file('attachments', []) as $file) {
-            $path = $file->store('project-updates/'.$update->project_id.'/'.$update->id, 'local');
+            $path = $file->store('project-updates/' . $update->project_id . '/' . $update->id, 'local');
             $update->attachments()->create([
-                'uploaded_by' => $request->user()->id, 'original_name' => $file->getClientOriginalName(),
-                'disk' => 'local', 'path' => $path, 'mime_type' => $file->getMimeType(), 'size_bytes' => $file->getSize(),
+                'uploaded_by' => $request->user()->id,
+                'original_name' => $file->getClientOriginalName(),
+                'disk' => 'local',
+                'path' => $path,
+                'mime_type' => $file->getMimeType(),
+                'size_bytes' => $file->getSize(),
             ]);
         }
     }
