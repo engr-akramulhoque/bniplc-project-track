@@ -1761,12 +1761,12 @@
                             @if ($publicReportLinksEnabled)
                                 <a href="{{ route('reports.show', $project->slug) }}" class="btn-director">
                                     <i class="bi bi-file-earmark-text"></i>
-                                    Director details
+                                    Project details
                                 </a>
 
                                 <a href="{{ route('reports.archive', $project->slug) }}" class="btn-archive">
                                     <i class="bi bi-archive"></i>
-                                    Director archive
+                                    Project archive
                                 </a>
                             @else
                                 <span class="secure-note">

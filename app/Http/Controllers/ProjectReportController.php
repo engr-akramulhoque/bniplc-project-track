@@ -7,8 +7,8 @@ use App\Models\ProjectAccessLink;
 use App\Models\ProjectUpdate;
 use App\Models\ProjectUpdateAttachment;
 use App\Services\ProjectReportLinkService;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ProjectReportController extends Controller
@@ -81,11 +81,28 @@ class ProjectReportController extends Controller
         $update->load(['category', 'activity', 'attachments']);
         return view('reports.update', compact('project', 'update'));
     }
+
     private function download(Project $project, ProjectUpdateAttachment $attachment): StreamedResponse
     {
-        $attachment->load('update');
-        abort_unless($attachment->update && $attachment->update->project_id === $project->id && $attachment->update->status === 'published', 404);
-        abort_unless(Storage::disk($attachment->disk)->exists($attachment->path), 404);
-        return Storage::disk($attachment->disk)->download($attachment->path, $attachment->original_name);
+        $attachment->load('projectUpdate');
+
+        $update = $attachment->projectUpdate;
+
+        abort_unless(
+            $update &&
+                (int) $update->project_id === (int) $project->id &&
+                $update->status === 'published',
+            404
+        );
+
+        abort_unless(
+            Storage::disk($attachment->disk)->exists($attachment->path),
+            404
+        );
+
+        return Storage::disk($attachment->disk)->download(
+            $attachment->path,
+            $attachment->original_name
+        );
     }
 }

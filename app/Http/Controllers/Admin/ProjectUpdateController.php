@@ -13,6 +13,7 @@ use App\Models\ProjectUpdate;
 use App\Services\ProjectReportLinkService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -36,7 +37,7 @@ class ProjectUpdateController extends Controller
     {
         $data = $this->validated($request, $project);
         $record = DB::transaction(function () use ($request, $project, $data) {
-            $update = $project->projectUpdate()->create($this->payload($data) + ['created_by' => $request->user()->id, 'status' => 'draft']);
+            $update = $project->updates()->create($this->payload($data) + ['created_by' => $request->user()->id, 'status' => 'draft']);
             $this->storeAttachments($request, $update);
             return $update;
         });
@@ -107,7 +108,7 @@ class ProjectUpdateController extends Controller
                         'project_id' => $project->id,
                         'project_activity_id' => $activity->id,
                         'project_update_id' => $locked->id,
-                        'changed_by' => auth()->id(),
+                        'changed_by' => Auth::id(),
                         'previous_completion' => number_format($previous, 2, '.', ''),
                         'new_completion' => number_format($next, 2, '.', ''),
                         'applied_at' => now(),
@@ -117,7 +118,7 @@ class ProjectUpdateController extends Controller
 
                 $locked->status = 'published';
                 $locked->published_at = now();
-                $locked->reviewed_by = auth()->id();
+                $locked->reviewed_by = Auth::id();
                 $locked->save();
             }
 
@@ -172,7 +173,7 @@ class ProjectUpdateController extends Controller
         $locked = DB::transaction(function () use ($update, $data) {
             $record = ProjectUpdate::whereKey($update->id)->lockForUpdate()->firstOrFail();
             if ($record->status !== 'pending') throw ValidationException::withMessages(['status' => 'Only pending updates can be rejected.']);
-            $record->update(['status' => 'rejected', 'review_note' => $data['review_note'], 'reviewed_by' => auth()->id(), 'rejected_at' => now()]);
+            $record->update(['status' => 'rejected', 'review_note' => $data['review_note'], 'reviewed_by' => Auth::id(), 'rejected_at' => now()]);
             return $record;
         });
         return back()->with('success', 'Update rejected. It has not changed official progress.');

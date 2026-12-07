@@ -1781,12 +1781,12 @@
                             <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($publicReportLinksEnabled): ?>
                                 <a href="<?php echo e(route('reports.show', $project->slug)); ?>" class="btn-director">
                                     <i class="bi bi-file-earmark-text"></i>
-                                    Director details
+                                    Project details
                                 </a>
 
                                 <a href="<?php echo e(route('reports.archive', $project->slug)); ?>" class="btn-archive">
                                     <i class="bi bi-archive"></i>
-                                    Director archive
+                                    Project archive
                                 </a>
                             <?php else: ?>
                                 <span class="secure-note">
