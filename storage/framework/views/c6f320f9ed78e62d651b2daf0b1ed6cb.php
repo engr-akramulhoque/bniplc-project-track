@@ -44,19 +44,30 @@
                     <small class="text-white-50">BNI PLC</small>
                 </span>
             </a>
+            <?php
+                $routeProject = request()->route('project');
+                $routeProject = $routeProject instanceof \App\Models\Project ? $routeProject : null;
+                $projectRoute = $routeProject ? ['project' => $routeProject] : [];
+                $isCategoryRoute = request()->routeIs('admin.projects.categories.*');
+                $isActivityRoute = request()->routeIs('admin.projects.categories.activities.*');
+                $isUpdateRoute = request()->routeIs('admin.projects.updates.*', 'admin.projects.progress-history');
+                $isMilestoneRoute = request()->routeIs('admin.projects.milestones.*');
+            ?>
             <div class="sidebar-label mb-2">Workspace</div>
             <nav class="nav flex-column gap-1">
                 <a class="nav-link <?php echo e(request()->routeIs('dashboard') ? 'active' : ''); ?>" href="<?php echo e(route('dashboard')); ?>"><i class="bi bi-grid-1x2-fill me-2"></i>Dashboard</a>
-                <a class="nav-link <?php echo e(request()->routeIs('admin.projects.*') ? 'active' : ''); ?>" href="<?php echo e(route('admin.projects.index')); ?>"><i class="bi bi-buildings me-2"></i>Projects</a>
-                <a class="nav-link <?php echo e(request()->routeIs('admin.projects.categories.*') ? 'active' : ''); ?>" href="<?php echo e(route('admin.projects.index')); ?>"><i class="bi bi-diagram-3 me-2"></i>Categories</a>
-                <a class="nav-link <?php echo e(request()->routeIs('admin.projects.categories.activities.*') ? 'active' : ''); ?>" href="<?php echo e(route('admin.projects.index')); ?>"><i class="bi bi-list-check me-2"></i>Activities</a>
-                <a class="nav-link <?php echo e(request()->routeIs('admin.projects.updates.*') || request()->routeIs('admin.projects.progress-history') ? 'active' : ''); ?>" href="<?php echo e(route('admin.projects.index')); ?>"><i class="bi bi-journal-text me-2"></i>Project Updates</a>
-                <a class="nav-link <?php echo e(request()->routeIs('admin.projects.milestones.*') ? 'active' : ''); ?>" href="<?php echo e(route('admin.projects.index')); ?>"><i class="bi bi-flag me-2"></i>Milestones</a>
+                <a class="nav-link <?php echo e(request()->routeIs('admin.projects.index', 'admin.projects.create', 'admin.projects.show', 'admin.projects.edit') ? 'active' : ''); ?>" href="<?php echo e(route('admin.projects.index')); ?>"><i class="bi bi-buildings me-2"></i>Projects</a>
+                <a class="nav-link <?php echo e($isCategoryRoute && !$isActivityRoute ? 'active' : ''); ?>" href="<?php echo e($routeProject ? route('admin.projects.categories.index', $routeProject) : route('admin.projects.index')); ?>"><i class="bi bi-diagram-3 me-2"></i>Categories</a>
+                <a class="nav-link <?php echo e($isActivityRoute ? 'active' : ''); ?>" href="<?php echo e($routeProject ? (request()->route('category') ? route('admin.projects.categories.activities.index', [$routeProject, request()->route('category')]) : route('admin.projects.categories.index', $routeProject)) : route('admin.projects.index')); ?>"><i class="bi bi-list-check me-2"></i>Activities</a>
+                <a class="nav-link <?php echo e($isUpdateRoute ? 'active' : ''); ?>" href="<?php echo e($routeProject ? route('admin.projects.updates.index', $routeProject) : route('admin.projects.index')); ?>"><i class="bi bi-journal-text me-2"></i>Project Updates</a>
+                <a class="nav-link <?php echo e($isMilestoneRoute ? 'active' : ''); ?>" href="<?php echo e($routeProject ? route('admin.projects.milestones.index', $routeProject) : route('admin.projects.index')); ?>"><i class="bi bi-flag me-2"></i>Milestones</a>
             </nav>
-            <div class="sidebar-label mt-4 mb-2">System</div>
-            <nav class="nav flex-column gap-1">
-                <a class="nav-link" href="<?php echo e(route('admin.projects.index')); ?>"><i class="bi bi-folder2-open me-2"></i>Browse Project Modules</a>
-            </nav>
+            <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if(auth()->user()->can('manage users')): ?>
+                <div class="sidebar-label mt-4 mb-2">System</div>
+                <nav class="nav flex-column gap-1">
+                    <a class="nav-link <?php echo e(request()->routeIs('admin.users.*') ? 'active' : ''); ?>" href="<?php echo e(route('admin.users.index')); ?>"><i class="bi bi-people me-2"></i>Users & Roles</a>
+                </nav>
+            <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
             <div class="mt-4 pt-3 border-top border-light border-opacity-10 text-white-50 small">
                 Project monitoring & reporting
             </div>

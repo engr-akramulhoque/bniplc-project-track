@@ -1094,6 +1094,9 @@
                                         </div>
                                     <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
 
+                                    <div class="small text-secondary mt-2">Approved completion: <?php echo e(number_format($milestone->progress, 2)); ?>%</div>
+                                    <div class="progress mt-1" style="height:6px;max-width:320px"><div class="progress-bar" role="progressbar" style="width:<?php echo e(min(100, max(0, $milestone->progress))); ?>%" aria-valuenow="<?php echo e($milestone->progress); ?>" aria-valuemin="0" aria-valuemax="100"></div></div>
+
                                     <div class="rp-timeline-meta">
 
                                         <i class="bi bi-calendar3 me-1"></i>

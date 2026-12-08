@@ -146,7 +146,7 @@ php artisan migrate
 
 Open **Admin → Projects → Categories**, then choose **Activities** beside a category. Activities are created inactive with `0.00%` completion. Set the active activity weights in the category's **Activity weight allocation** section; active activity weights must total exactly `100.00%` within that category. No weights are automatically redistributed.
 
-Edit an activity to update its completion percentage. The system derives Not Started, In Progress or Completed from the percentage; On Hold can be selected separately and does not reset completion. Category progress and overall project progress are calculated automatically from active weighted records. Active activities must be deactivated before deletion, and a category containing activities cannot be deleted.
+Edit an activity to update its descriptive details and status only. Official completion percentage is changed exclusively through a submitted and approved project update. The system derives the activity status from approved completion; On Hold can be selected separately and does not reset completion. Category progress and overall project progress are calculated automatically from active weighted records. Active activities must be deactivated before deletion, and a category containing activities cannot be deleted.
 
 See `docs/PHASE-4.md` for calculation rules, routes and implementation details.
 
@@ -167,3 +167,27 @@ Run the complete automated suite with `php artisan test` after installing Compos
 ## Central project welcome page
 
 The public root page (`/`) is the responsive BNI PLC Project Welcome & Overview page. It displays project statistics, progress charts, project cards, milestones, category progress and published updates. Public Director Details / Archive links are shown when public-slug reporting is enabled. The authenticated administration dashboard remains at `/dashboard`. See `docs/PROJECT-WELCOME-PAGE.md` for public/secure link behavior.
+
+
+## Hybrid milestone workflow (December 2026)
+
+Milestones support two types:
+
+- **Activity-linked:** select an active activity in the same project. Milestone completion and status are derived from that activity's official approved progress; no milestone-specific approval or manual completion field is used.
+- **Standalone:** create a milestone without an activity. Add progress updates from its details page; draft and pending updates do not change completion. Only approved updates set the official completion. Evidence files are stored on the private `local` disk and downloaded through authenticated routes.
+
+The migration `2026_12_08_000001_add_hybrid_milestone_workflow.php` adds the type/activity relationship and standalone milestone update/evidence tables without deleting existing milestone rows. Run `php artisan migrate` during deployment. Published/approved milestone updates cannot be edited or deleted; draft and rejected records can be edited or deleted.
+
+## Administrator quick guide
+
+1. Create a project from **Projects** and set its lifecycle dates/status.
+2. Open a project, create its categories, then configure active category weights to total exactly 100%.
+3. Create activities inside each category and configure active activity weights to total exactly 100% per category. Activity completion is changed only by a progress update.
+4. Create a project update, attach evidence if needed, submit it, then have an authorized reviewer approve or reject it. Approval applies activity progress once and records history.
+5. Create milestones as either activity-linked or standalone. Standalone milestone progress follows its own draft → pending → approved/rejected workflow.
+6. Use the project overview and dashboard to monitor weighted progress. Public Director pages show published project updates and approved progress only.
+
+
+## December 2026 implementation and QA notes
+
+See [docs/IMPLEMENTATION-DEC-2026.md](docs/IMPLEMENTATION-DEC-2026.md) for the hybrid milestone architecture, permission and user administration changes, migration notes, deployment commands and known gaps. See [TESTING-REPORT.md](TESTING-REPORT.md) for the exact tests that were and were not executable in the packaging environment.

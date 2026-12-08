@@ -81,8 +81,8 @@ class ProjectProgressController extends Controller
             return back()->with('error', 'Active categories cannot be deleted. Deactivate the category through Weight allocation first.');
         }
 
-        if ($record->activities()->exists()) {
-            return back()->with('error', 'This category still contains activities. Delete its activities first.');
+        if ($record->activities()->exists() || \App\Models\ProjectUpdate::where('project_progress_id', $record->id)->exists()) {
+            return back()->with('error', 'This category has activities or update history. Deactivate it to preserve project records.');
         }
 
         $record->delete();

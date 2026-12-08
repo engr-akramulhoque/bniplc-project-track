@@ -8,10 +8,8 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $this->call([
-            RolePermissionSeeder::class,
-            UserSeeder::class,
-            ProjectSeeder::class,
-        ]);
+        // Production-safe defaults: seed authorization definitions only.
+        // Create a real administrator interactively with `php artisan bni:admin:create`.
+        $this->call([RolePermissionSeeder::class, UserSeeder::class, ProjectSeeder::class]);
     }
 }

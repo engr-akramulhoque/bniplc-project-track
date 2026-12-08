@@ -19,6 +19,14 @@ class UserFactory extends Factory
      */
     protected static ?string $password;
 
+    public function configure(): static
+    {
+        return $this->afterCreating(function (User $user): void {
+            (new \Database\Seeders\RolePermissionSeeder())->run();
+            $user->assignRole('Admin');
+        });
+    }
+
     /**
      * Define the model's default state.
      *

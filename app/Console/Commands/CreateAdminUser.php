@@ -41,12 +41,14 @@ class CreateAdminUser extends Command
             return self::FAILURE;
         }
 
+        (new \Database\Seeders\RolePermissionSeeder())->run();
         $role = Role::firstOrCreate(['name' => 'Admin', 'guard_name' => 'web']);
 
         $user = User::firstOrNew(['email' => mb_strtolower($email)]);
         $user->name = $name;
         $user->password = $password;
         $user->email_verified_at = now();
+        $user->is_active = true;
         $user->save();
         $user->syncRoles([$role]);
 

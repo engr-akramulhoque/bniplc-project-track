@@ -46,6 +46,21 @@ class ProjectActivity extends Model
         return $this->belongsTo(ProjectProgress::class, 'project_progress_id');
     }
 
+    public function updates(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(ProjectUpdate::class, 'project_activity_id');
+    }
+
+    public function progressHistories(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(ActivityProgressHistory::class, 'project_activity_id');
+    }
+
+    public function milestones(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(ProjectMilestone::class, 'project_activity_id');
+    }
+
     public function getStatusLabelAttribute(): string
     {
         return self::STATUSES[$this->status] ?? 'Not Started';

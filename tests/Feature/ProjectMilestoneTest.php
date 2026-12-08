@@ -29,8 +29,8 @@ class ProjectMilestoneTest extends TestCase
         $this->post(route('admin.projects.milestones.store', $project), ['title' => 'Foundation completed', 'description' => 'Complete foundation work', 'target_date' => '2027-01-31', 'status' => 'planned', 'sort_order' => 1])->assertRedirect();
         $milestone = ProjectMilestone::firstOrFail();
         $this->assertSame($project->id, $milestone->project_id);
-        $this->put(route('admin.projects.milestones.update', [$project, $milestone]), ['title' => 'Foundation completed', 'target_date' => '2027-02-15', 'completed_at' => '2027-02-10', 'status' => 'completed', 'sort_order' => 1])->assertRedirect();
-        $this->assertDatabaseHas('project_milestones', ['id' => $milestone->id, 'status' => 'completed', 'target_date' => '2027-02-15']);
+        $this->put(route('admin.projects.milestones.update', [$project, $milestone]), ['title' => 'Foundation completed', 'target_date' => '2027-02-15', 'status' => 'planned', 'sort_order' => 1])->assertRedirect();
+        $this->assertDatabaseHas('project_milestones', ['id' => $milestone->id, 'status' => 'planned', 'target_date' => '2027-02-15']);
     }
 
     public function test_milestone_cannot_be_managed_through_another_project(): void

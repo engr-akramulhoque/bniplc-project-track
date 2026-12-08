@@ -98,6 +98,9 @@ class ProjectActivityController extends Controller
         if ($record->is_active) {
             return back()->with('error', 'Active activities cannot be deleted. Deactivate the activity through Activity allocation first.');
         }
+        if ($record->progressHistories()->exists() || $record->updates()->exists() || $record->milestones()->exists()) {
+            return back()->with('error', 'This activity has historical updates or linked milestones. Deactivate it to preserve the project history.');
+        }
 
         $record->delete();
 

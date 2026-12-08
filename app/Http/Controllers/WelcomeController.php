@@ -32,7 +32,7 @@ class WelcomeController extends Controller
             ->with([
                 'categories' => fn($query) => $query->where('is_active', true),
                 'categories.activities' => fn($query) => $query->where('is_active', true),
-                'milestones',
+                'milestones' => fn ($query) => $query->where('is_active', true),
                 'updates' => fn($query) => $query->where('status', 'published')->orderByDesc('published_at')->limit(3),
             ])
             ->when($request->filled('search'), function ($query) use ($request) {

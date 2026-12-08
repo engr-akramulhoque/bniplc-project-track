@@ -1,70 +1,43 @@
-# BNI ProjectTrack — Phase 9
+# BNI ProjectTrack — Phase 9 and Security Notes
 
-**Phase:** Testing, Security and Quality Assurance  
-**Status:** Implemented; execution of the automated suite requires Composer dependencies.
+## Security and access control
 
-## Delivered
+- Admin, Project Manager and Viewer roles are defined by `RolePermissionSeeder`.
+- Admin has all application permissions; Project Manager can manage project delivery modules; Viewer has read-only dashboard/project/progress-history access.
+- Administrative routes enforce the permission associated with each operation. Direct URL access is checked by middleware, not only by sidebar visibility.
+- Deactivated accounts are denied access to authenticated application routes.
+- User management is available under **Users & Roles** to authorized administrators. The last active administrator cannot be deactivated or demoted, and an administrator cannot deactivate or demote their own account.
+- The default database seeder creates roles and permissions only. It does not create predictable demo accounts or insert sample progress into a production database.
 
-- Expanded feature coverage for project CRUD and soft-delete archiving.
-- Added cross-project isolation tests for nested categories and updates.
-- Added attachment storage/download and unpublished-attachment access tests.
-- Added secure Director-link rotation, expiry and revocation tests.
-- Added notification retry endpoint coverage.
-- Retained and extended existing tests for category/activity weight validation, weighted progress, progress history, publication idempotency, notification delivery, dashboard filters and Director read-only reports.
-- Added `RolePermissionSeeder`, `UserSeeder` and `ProjectSeeder`; updated `DatabaseSeeder` to run them in dependency order.
-- Demo data uses three projects (active, on-hold and completed) with category/activity allocations totaling exactly 100% at each active level.
-- Seeders use `updateOrCreate` patterns and are intended to be safely re-runnable.
+Create the first administrator interactively:
 
-## Seed accounts
+```bash
+php artisan bni:admin:create
+```
 
-The default local administrator is:
+The command requires a password of at least 12 characters and assigns the Admin role. For controlled deployments only, `UserSeeder` can create an administrator if `SEED_ADMIN_PASSWORD` is explicitly set to a value of at least 12 characters. `ProjectSeeder` is optional demonstration data and is not called by the default `DatabaseSeeder`.
 
-- Email: `admin@bniplc.com`
-- Password: `ChangeMe@12345`
-
-Change the password immediately after first login. Override the administrator seed credentials using `SEED_ADMIN_NAME`, `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` in `.env` before running the seeder.
-
-Demo users:
-
-- `project.manager@bniplc.test` / `ChangeMe@12345`
-- `project.viewer@bniplc.test` / `ChangeMe@12345`
-
-Do not use demo credentials in production. Run seeders only in a development/test environment unless the administrator credentials have been explicitly configured.
-
-## Setup and QA commands
+## QA commands
 
 ```bash
 composer install
 cp .env.example .env
 php artisan key:generate
 php artisan migrate --seed
+php artisan bni:admin:create
 php artisan test
 ```
 
-For a clean local demo database only:
+Never run `migrate:fresh` on a database containing real project data. Back up the database and private evidence storage before deploying migrations.
 
-```bash
-php artisan migrate:fresh --seed
-```
+## Deployment checklist
 
-`migrate:fresh` deletes all existing database tables and data. Never run it against production.
+- Set a unique `APP_KEY`, `APP_DEBUG=false`, production `APP_ENV`, HTTPS `APP_URL`, and secure session cookies.
+- Configure MySQL, private local/object storage, SMTP, and a persistent queue worker.
+- Keep Director report URL mode aligned with the intended disclosure policy. Public slug mode is accessible to anyone with the URL; secure token mode requires private distribution and a stable `APP_KEY`.
+- Verify role assignments for existing accounts after upgrading. Existing users with no role must be assigned a role before accessing protected admin routes.
+- Run automated tests and manual browser checks on desktop, tablet, Android and iOS before production use.
 
-## QA execution note
+## QA execution limitation
 
-PHP source files were syntax-checked during packaging. The automated Laravel/PHPUnit suite could not be executed in the packaging environment because Composer and the `vendor/` dependencies were not installed. Execute `php artisan test` after installing dependencies and configuring a test database before treating the application as production-ready.
-
-## Security and operational checklist
-
-- Set a unique strong `APP_KEY` and keep it private.
-- Set `APP_DEBUG=false` in production.
-- Use HTTPS and secure session cookies.
-- Configure private local/object storage for update attachments; do not expose the local disk as a public disk.
-- Configure SMTP and a persistent queue worker; monitor failed jobs and notification logs.
-- Keep secure Director report mode enabled where reports should not be public; rotate/revoke links when needed.
-- Review role assignments and replace all demo passwords.
-- Back up the database and attachment storage before deployment.
-- Complete the full automated test suite and manual browser testing on desktop, tablet and mobile before production release.
-
-## Central project welcome page
-
-The public root URL (`/`) now renders the responsive BNI PLC Project Welcome & Overview page without redirecting to login or the admin dashboard. It displays project statistics, charts, searchable project cards, real milestones, category-wise weighted progress and recent published updates. The authenticated administration dashboard remains at `/dashboard`. Public Director links are displayed only when public-slug reporting is enabled; secure bearer tokens are never exposed on the public landing page. See [docs/PROJECT-WELCOME-PAGE.md](docs/PROJECT-WELCOME-PAGE.md).
+The supplied packaging environment did not include Composer or `vendor/`, and PHP lacked the SQLite PDO driver. PHP syntax validation was possible, but Laravel route registration, migrations, database-backed feature tests, queue delivery, SMTP delivery, and browser/responsive checks could not be executed here. Run the commands above in a fully provisioned environment before production release.

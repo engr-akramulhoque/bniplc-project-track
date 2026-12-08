@@ -67,7 +67,7 @@ class ProjectReportController extends Controller
     }
     private function renderReport(Project $project): View
     {
-        $project->load(['categories' => fn($q) => $q->where('is_active', true), 'categories.activities' => fn($q) => $q->where('is_active', true), 'milestones']);
+        $project->load(['categories' => fn($q) => $q->where('is_active', true), 'categories.activities' => fn($q) => $q->where('is_active', true), 'milestones' => fn($q) => $q->where('is_active', true)]);
         $updates = $project->updates()->where('status', 'published')->with('attachments')->limit(5)->get();
         return view('reports.show', compact('project', 'updates'));
     }

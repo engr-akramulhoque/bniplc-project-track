@@ -1668,8 +1668,7 @@
 
                                             <div class="milestone-sub">
 
-                                                <?php echo e($milestone->status_label); ?>
-
+                                                <?php echo e($milestone->status_label); ?> · <?php echo e(number_format($milestone->progress, 1)); ?>% complete
 
                                                 <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($milestone->target_date): ?>
                                                     · <?php echo e($milestone->target_date->format('d M Y')); ?>

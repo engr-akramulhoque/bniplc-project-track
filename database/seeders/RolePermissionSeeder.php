@@ -16,7 +16,7 @@ class RolePermissionSeeder extends Seeder
         $permissions = [
             'view dashboard', 'view projects', 'create projects', 'edit projects', 'archive projects',
             'manage categories', 'manage activities', 'manage updates', 'publish updates',
-            'manage milestones', 'view progress history', 'manage director links',
+            'manage milestones', 'view progress history', 'manage director links', 'manage users',
         ];
 
         foreach ($permissions as $permission) {

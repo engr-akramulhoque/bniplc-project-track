@@ -58,8 +58,12 @@ class ProjectUpdateController extends Controller
         abort_unless(in_array($update->status, ['draft', 'rejected'], true), 403);
         $data = $this->validated($request, $project);
         DB::transaction(function () use ($request, $update, $data) {
-            $update->update($this->payload($data) + ['status' => 'draft', 'review_note' => null, 'rejected_at' => null]);
-            $this->storeAttachments($request, $update);
+            $locked = ProjectUpdate::query()->whereKey($update->id)->lockForUpdate()->firstOrFail();
+            if (!in_array($locked->status, ['draft', 'rejected'], true)) {
+                throw ValidationException::withMessages(['status' => 'Only draft or rejected updates can be edited.']);
+            }
+            $locked->update($this->payload($data) + ['status' => 'draft', 'review_note' => null, 'rejected_at' => null]);
+            $this->storeAttachments($request, $locked);
         });
         return redirect()->route('admin.projects.updates.index', $project)->with('success', 'Draft updated successfully.');
     }
@@ -67,11 +71,16 @@ class ProjectUpdateController extends Controller
     public function submit(Project $project, ProjectUpdate $update): RedirectResponse
     {
         $this->assertProject($project, $update);
-        abort_unless(in_array($update->status, ['draft', 'rejected'], true), 403);
-        if ($update->update_type === 'progress' && (!$update->project_activity_id || $update->proposed_completion === null)) {
-            throw ValidationException::withMessages(['project_activity_id' => 'A progress update must reference an activity and proposed completion percentage.']);
-        }
-        $update->update(['status' => 'pending', 'submitted_at' => now(), 'review_note' => null]);
+        DB::transaction(function () use ($update) {
+            $locked = ProjectUpdate::query()->whereKey($update->id)->lockForUpdate()->firstOrFail();
+            if (!in_array($locked->status, ['draft', 'rejected'], true)) {
+                throw ValidationException::withMessages(['status' => 'Only draft or rejected updates can be submitted.']);
+            }
+            if ($locked->update_type === 'progress' && (!$locked->project_activity_id || $locked->proposed_completion === null)) {
+                throw ValidationException::withMessages(['project_activity_id' => 'A progress update must reference an activity and proposed completion percentage.']);
+            }
+            $locked->update(['status' => 'pending', 'submitted_at' => now(), 'review_note' => null]);
+        });
         return back()->with('success', 'Update submitted for review. Official progress has not changed.');
     }
 
@@ -182,9 +191,16 @@ class ProjectUpdateController extends Controller
     public function destroy(Project $project, ProjectUpdate $update): RedirectResponse
     {
         $this->assertProject($project, $update);
-        abort_unless(in_array($update->status, ['draft', 'rejected'], true), 403, 'Pending or published updates cannot be deleted.');
-        foreach ($update->attachments as $attachment) Storage::disk($attachment->disk)->delete($attachment->path);
-        $update->delete();
+        $paths = DB::transaction(function () use ($update) {
+            $locked = ProjectUpdate::query()->whereKey($update->id)->lockForUpdate()->firstOrFail();
+            if (!in_array($locked->status, ['draft', 'rejected'], true)) {
+                abort(403, 'Pending or published updates cannot be deleted.');
+            }
+            $files = $locked->attachments->map(fn ($attachment) => [$attachment->disk, $attachment->path])->all();
+            $locked->delete();
+            return $files;
+        });
+        foreach ($paths as [$disk, $path]) Storage::disk($disk)->delete($path);
         return redirect()->route('admin.projects.updates.index', $project)->with('success', 'Update deleted.');
     }
 
@@ -192,6 +208,7 @@ class ProjectUpdateController extends Controller
     {
         $this->assertProject($project, $update);
         $file = $update->attachments()->whereKey($attachment)->firstOrFail();
+        abort_unless(Storage::disk($file->disk)->exists($file->path), 404);
         return Storage::disk($file->disk)->download($file->path, $file->original_name);
     }
 

@@ -1654,7 +1654,7 @@
 
                                             <div class="milestone-sub">
 
-                                                {{ $milestone->status_label }}
+                                                {{ $milestone->status_label }} · {{ number_format($milestone->progress, 1) }}% complete
 
                                                 @if ($milestone->target_date)
                                                     · {{ $milestone->target_date->format('d M Y') }}

@@ -156,7 +156,7 @@
                                                 <span class="milestone-marker"><i class="bi {{ $milestone->status === 'completed' ? 'bi-check-lg' : ($milestone->status === 'delayed' ? 'bi-exclamation' : 'bi-circle-fill') }}"></i></span>
                                                 <div class="min-w-0">
                                                     <div class="small fw-semibold text-dark">{{ $milestone->title }}</div>
-                                                    <div class="milestone-subline">{{ $milestone->status_label }} · Target {{ $milestone->target_date?->format('d M Y') ?? 'Not set' }}</div>
+                                                    <div class="milestone-subline">{{ $milestone->status_label }} · {{ number_format($milestone->progress, 1) }}% · Target {{ $milestone->target_date?->format('d M Y') ?? 'Not set' }}</div>
                                                 </div>
                                             </div>
                                         @endforeach

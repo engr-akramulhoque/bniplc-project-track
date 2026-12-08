@@ -34,7 +34,7 @@ class DashboardController extends Controller
                 'accessLink',
                 'categories' => fn ($query) => $query->where('is_active', true),
                 'categories.activities' => fn ($query) => $query->where('is_active', true),
-                'milestones',
+                'milestones' => fn ($query) => $query->where('is_active', true),
                 'updates' => fn ($query) => $query->where('status', 'published')->orderByDesc('published_at')->limit(2),
                 'updates.category',
                 'updates.activity',

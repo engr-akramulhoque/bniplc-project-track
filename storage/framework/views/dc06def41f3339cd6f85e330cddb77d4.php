@@ -154,7 +154,7 @@
                                                 <span class="milestone-marker"><i class="bi <?php echo e($milestone->status === 'completed' ? 'bi-check-lg' : ($milestone->status === 'delayed' ? 'bi-exclamation' : 'bi-circle-fill')); ?>"></i></span>
                                                 <div class="min-w-0">
                                                     <div class="small fw-semibold text-dark"><?php echo e($milestone->title); ?></div>
-                                                    <div class="milestone-subline"><?php echo e($milestone->status_label); ?> · Target <?php echo e($milestone->target_date?->format('d M Y') ?? 'Not set'); ?></div>
+                                                    <div class="milestone-subline"><?php echo e($milestone->status_label); ?> · <?php echo e(number_format($milestone->progress, 1)); ?>% · Target <?php echo e($milestone->target_date?->format('d M Y') ?? 'Not set'); ?></div>
                                                 </div>
                                             </div>
                                         <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>

@@ -6,6 +6,8 @@ use App\Http\Controllers\Admin\ProjectProgressController;
 use App\Http\Controllers\Admin\ProjectActivityController;
 use App\Http\Controllers\Admin\ProjectUpdateController;
 use App\Http\Controllers\Admin\ProjectMilestoneController;
+use App\Http\Controllers\Admin\ProjectMilestoneUpdateController;
+use App\Http\Controllers\Admin\UserManagementController;
 use App\Http\Controllers\ProjectReportController;
 use App\Http\Controllers\WelcomeController;
 use Illuminate\Support\Facades\Route;
@@ -16,10 +18,12 @@ Route::middleware([
     'auth:sanctum',
     config('jetstream.auth_session'),
     'verified',
+    'active.account',
 ])->group(function () {
-    Route::get('/dashboard', DashboardController::class)->name('dashboard');
+    Route::get('/dashboard', DashboardController::class)->middleware('project.permission')->name('dashboard');
 
-    Route::prefix('admin')->name('admin.')->group(function () {
+    Route::prefix('admin')->name('admin.')->middleware('project.permission')->group(function () {
+        Route::resource('users', UserManagementController::class)->except(['show', 'destroy']);
         Route::resource('projects', ProjectController::class);
         Route::post('projects/{project}/rotate-report-link', [ProjectController::class, 'rotateReportLink'])
             ->name('projects.rotate-report-link');
@@ -53,7 +57,18 @@ Route::middleware([
         Route::get('projects/{project}/updates/{update}/attachments/{attachment}', [ProjectUpdateController::class, 'downloadAttachment'])->whereNumber('attachment')->name('projects.updates.attachments.download');
         Route::get('projects/{project}/progress-history', [ProjectUpdateController::class, 'history'])->name('projects.progress-history');
 
-        Route::resource('projects.milestones', ProjectMilestoneController::class)->except(['show'])->parameters(['milestones' => 'milestone']);
+        Route::resource('projects.milestones', ProjectMilestoneController::class)->parameters(['milestones' => 'milestone']);
+        Route::get('projects/{project}/milestones/{milestone}/updates', [ProjectMilestoneUpdateController::class, 'index'])->name('projects.milestones.updates.index');
+        Route::get('projects/{project}/milestones/{milestone}/updates/create', [ProjectMilestoneUpdateController::class, 'create'])->name('projects.milestones.updates.create');
+        Route::post('projects/{project}/milestones/{milestone}/updates', [ProjectMilestoneUpdateController::class, 'store'])->name('projects.milestones.updates.store');
+        Route::get('projects/{project}/milestones/{milestone}/updates/{milestoneUpdate}/edit', [ProjectMilestoneUpdateController::class, 'edit'])->name('projects.milestones.updates.edit');
+        Route::put('projects/{project}/milestones/{milestone}/updates/{milestoneUpdate}', [ProjectMilestoneUpdateController::class, 'update'])->name('projects.milestones.updates.update');
+        Route::delete('projects/{project}/milestones/{milestone}/updates/{milestoneUpdate}', [ProjectMilestoneUpdateController::class, 'destroy'])->name('projects.milestones.updates.destroy');
+        Route::post('projects/{project}/milestones/{milestone}/updates/{milestoneUpdate}/submit', [ProjectMilestoneUpdateController::class, 'submit'])->name('projects.milestones.updates.submit');
+        Route::post('projects/{project}/milestones/{milestone}/updates/{milestoneUpdate}/approve', [ProjectMilestoneUpdateController::class, 'approve'])->name('projects.milestones.updates.approve');
+        Route::post('projects/{project}/milestones/{milestone}/updates/{milestoneUpdate}/reject', [ProjectMilestoneUpdateController::class, 'reject'])->name('projects.milestones.updates.reject');
+        Route::post('projects/{project}/milestones/{milestone}/updates/{milestoneUpdate}/notifications/{notification}/retry', [ProjectMilestoneUpdateController::class, 'retryNotification'])->name('projects.milestones.updates.notification.retry');
+        Route::get('projects/{project}/milestones/{milestone}/updates/{milestoneUpdate}/attachments/{attachment}', [ProjectMilestoneUpdateController::class, 'download'])->whereNumber('attachment')->name('projects.milestones.updates.attachments.download');
 
     });
 });
