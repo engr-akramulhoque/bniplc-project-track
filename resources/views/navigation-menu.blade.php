@@ -15,6 +15,12 @@
                     <x-nav-link href="{{ route('dashboard') }}" :active="request()->routeIs('dashboard')">
                         {{ __('Dashboard') }}
                     </x-nav-link>
+                    @can('reports.view')<x-nav-link href="{{ route('reports.index') }}" :active="request()->routeIs('reports.*')">Reports & Analytics</x-nav-link>@endcan
+                    @canany(['documents.view', 'documents.manage'])
+                        <x-nav-link href="{{ route('documents.index') }}" :active="request()->routeIs('documents.*')">{{ __('Documents') }}</x-nav-link>
+                    @endcanany
+                    @can('director_feedback.view')<x-nav-link href="{{ route('director-feedback.index') }}" :active="request()->routeIs('director-feedback.*')">Director Feedback</x-nav-link>@endcan
+                    @can('deadline_extensions.view')<x-nav-link href="{{ route('deadline-extensions.index') }}" :active="request()->routeIs('deadline-extensions.*')">Deadline Management</x-nav-link>@endcan
                 </div>
             </div>
 
@@ -93,7 +99,11 @@
                         </x-slot>
 
                         <x-slot name="content">
-                            <!-- Account Management -->
+                            @can('reports.view')<x-responsive-nav-link href="{{ route('reports.index') }}" :active="request()->routeIs('reports.*')">Reports & Analytics</x-responsive-nav-link>@endcan
+                @can('director_feedback.view')<x-responsive-nav-link href="{{ route('director-feedback.index') }}" :active="request()->routeIs('director-feedback.*')">Director Feedback</x-responsive-nav-link>@endcan
+                    @can('deadline_extensions.view')<x-responsive-nav-link href="{{ route('deadline-extensions.index') }}" :active="request()->routeIs('deadline-extensions.*')">Deadline Management</x-responsive-nav-link>@endcan
+
+                    <!-- Account Management -->
                             <div class="block px-4 py-2 text-xs text-gray-400">
                                 {{ __('Manage Account') }}
                             </div>

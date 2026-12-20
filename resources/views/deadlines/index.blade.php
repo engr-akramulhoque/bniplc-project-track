@@ -1,0 +1,18 @@
+<x-app-layout>
+    <x-slot name="header">Deadline & Extension Management</x-slot>
+    <div class="container-fluid">
+        <div class="row g-3 mb-4">
+            @foreach([['Pending requests',$counts['pending'],'warning'],['Approved',$counts['approved'],'success'],['Rejected',$counts['rejected'],'secondary'],['Overdue milestones',$overdueCount,'danger']] as [$label,$value,$color])
+                <div class="col-6 col-xl-3"><div class="card section-card h-100"><div class="small text-secondary">{{ $label }}</div><div class="fs-3 fw-bold text-{{ $color }}">{{ $value }}</div></div></div>
+            @endforeach
+        </div>
+        <div class="card section-card mb-4"><div class="d-flex justify-content-between align-items-center mb-3"><h2 class="h6 fw-bold mb-0">Extension request register</h2><form class="d-flex gap-2"><select name="status" class="form-select form-select-sm"><option value="">All statuses</option>@foreach(['pending','approved','rejected'] as $status)<option value="{{ $status }}" @selected(request('status')===$status)>{{ ucfirst($status) }}</option>@endforeach</select><button class="btn btn-sm btn-outline-primary">Filter</button></form></div>
+            <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Milestone</th><th>Current deadline</th><th>Proposed date</th><th>Requested by</th><th>Status</th><th></th></tr></thead><tbody>
+                @forelse($requests as $item)<tr><td><a class="fw-semibold text-decoration-none" href="{{ route('deadline-extensions.show',$item) }}">{{ $item->milestone->name }}</a><div class="small text-secondary">{{ $item->milestone->project->code }} · {{ $item->milestone->project->name }}</div></td><td>{{ $item->previous_deadline->format('d M Y') }}</td><td>{{ $item->proposed_deadline->format('d M Y') }}</td><td>{{ $item->requester->name }}</td><td><span class="badge text-bg-{{ $item->status==='approved'?'success':($item->status==='rejected'?'secondary':'warning') }}">{{ ucfirst($item->status) }}</span></td><td><a class="btn btn-sm btn-light border" href="{{ route('deadline-extensions.show',$item) }}">View</a></td></tr>@empty<tr><td colspan="6" class="text-center text-secondary py-4">No extension requests found.</td></tr>@endforelse
+            </tbody></table></div>{{ $requests->links() }}
+        </div>
+        <div class="row g-3"><div class="col-xl-6"><div class="card section-card h-100"><h2 class="h6 fw-bold mb-3">Upcoming deadlines · next 30 days</h2>@forelse($upcoming as $milestone)<div class="d-flex justify-content-between border-top py-2"><div><a href="{{ route('projects.milestones.show',[$milestone->project,$milestone]) }}" class="text-decoration-none fw-semibold">{{ $milestone->name }}</a><div class="small text-secondary">{{ $milestone->project->name }}</div></div><div class="small fw-semibold">{{ $milestone->current_approved_deadline->format('d M Y') }}</div></div>@empty<div class="small text-secondary">No upcoming deadlines in the next 30 days.</div>@endforelse</div></div>
+            <div class="col-xl-6"><div class="card section-card h-100"><h2 class="h6 fw-bold mb-3 text-danger">Overdue milestones</h2>@forelse($overdue as $milestone)<div class="d-flex justify-content-between border-top py-2"><div><a href="{{ route('projects.milestones.show',[$milestone->project,$milestone]) }}" class="text-decoration-none fw-semibold">{{ $milestone->name }}</a><div class="small text-secondary">{{ $milestone->project->name }}</div></div><div class="small fw-semibold text-danger">{{ $milestone->current_approved_deadline->format('d M Y') }}</div></div>@empty<div class="small text-secondary">No overdue milestones.</div>@endforelse</div></div>
+        </div>
+    </div>
+</x-app-layout>
