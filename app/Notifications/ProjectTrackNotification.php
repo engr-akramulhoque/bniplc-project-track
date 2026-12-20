@@ -30,10 +30,11 @@ abstract class ProjectTrackNotification extends Notification implements ShouldQu
     public function toMail(object $notifiable): MailMessage
     {
         $data=$this->toArray($notifiable);
-        $mail=(new MailMessage)->subject($this->mailTitle)->greeting('Dear '.$notifiable->name.',')
+        $templates = app(\App\Services\SystemSettings::class)->get('email_templates', ['subject' => $this->mailTitle, 'footer' => 'This is an automated message from BNI PLC ProjectTrack.']);
+        $mail=(new MailMessage)->subject($templates['subject'] ?: $this->mailTitle)->greeting('Dear '.$notifiable->name.',')
             ->line($data['message'] ?? 'A new ProjectTrack event requires your attention.')
             ->action('Open ProjectTrack', $data['url'] ?? url('/dashboard'))
-            ->line('This is an automated message from BNI PLC ProjectTrack.');
+            ->line($templates['footer'] ?? 'This is an automated message from BNI PLC ProjectTrack.');
         $settings=NotificationSetting::query()->first();
         $cc=$settings?->cc_emails ?? [];
         foreach ($cc as $address) $mail->cc($address);

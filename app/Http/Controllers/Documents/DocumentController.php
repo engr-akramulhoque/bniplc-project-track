@@ -54,7 +54,7 @@ class DocumentController extends Controller
         abort_unless($request->user()->can('documents.upload') || $request->user()->can('documents.manage'), 403);
         $data = $request->validate([
             'files' => ['required', 'array', 'min:1', 'max:10'],
-            'files.*' => ['required', 'file', 'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,csv,txt,jpg,jpeg,png,webp', 'max:20480'],
+            'files.*' => ['required', 'file', 'mimes:'.config('projecttrack.document.allowed_mimes', 'pdf,doc,docx,xls,xlsx,ppt,pptx,csv,txt,jpg,jpeg,png,webp'), 'max:'.(int) config('projecttrack.document.max_upload_kb', 20480)],
             'category' => ['nullable', 'string', 'max:60'],
             'description' => ['nullable', 'string', 'max:2000'],
             'version_of' => ['nullable', 'integer', Rule::exists('documents', 'id')->whereNull('deleted_at')],
@@ -94,6 +94,9 @@ class DocumentController extends Controller
         $this->authorizeDocument($request, $document);
         abort_unless(Storage::disk($document->disk)->exists($document->file_path), 404);
         $this->activity($request, $document, 'downloaded');
+        app(\App\Services\AuditLogger::class)->record('document_downloaded', $document, [], [
+            'file_name' => $document->original_name, 'version' => $document->version_number,
+        ], 'Central document downloaded.');
         return Storage::disk($document->disk)->download($document->file_path, $document->original_name);
     }
 
@@ -105,6 +108,7 @@ class DocumentController extends Controller
         $allowed = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'text/plain'];
         abort_unless(in_array($document->mime_type, $allowed, true), 415, 'Preview is not available for this file type. Download the file instead.');
         $this->activity($request, $document, 'previewed');
+        app(\App\Services\AuditLogger::class)->record('document_previewed', $document, [], ['file_name' => $document->original_name], 'Central document previewed.');
         return Storage::disk($document->disk)->response($document->file_path, $document->original_name, [
             'Content-Type' => $document->mime_type, 'Content-Disposition' => 'inline; filename="'.addslashes($document->original_name).'"',
             'X-Content-Type-Options' => 'nosniff', 'Content-Security-Policy' => "default-src 'none'; style-src 'unsafe-inline'; sandbox",

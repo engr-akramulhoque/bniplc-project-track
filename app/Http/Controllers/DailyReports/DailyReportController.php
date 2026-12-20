@@ -107,17 +107,19 @@ class DailyReportController extends Controller
         return redirect()->route('daily-reports.index')->with('status', 'Daily progress report archived.');
     }
 
-    public function photograph(DailyReport $dailyReport)
+    public function photograph(Request $request, DailyReport $dailyReport)
     {
         $this->authorize('view', $dailyReport);
         abort_unless($dailyReport->photograph_path && Storage::disk('local')->exists($dailyReport->photograph_path), 404);
+        app(\App\Services\AuditLogger::class)->record('document_downloaded', $dailyReport, [], ['file_name' => basename($dailyReport->photograph_path), 'kind' => 'photograph'], 'Daily report photograph viewed.');
         return Storage::disk('local')->response($dailyReport->photograph_path);
     }
 
-    public function downloadDocument(DailyReport $dailyReport, \App\Models\DailyReportDocument $document)
+    public function downloadDocument(Request $request, DailyReport $dailyReport, \App\Models\DailyReportDocument $document)
     {
         $this->authorize('view', $dailyReport);
         abort_unless($document->daily_report_id === $dailyReport->id && Storage::disk('local')->exists($document->file_path), 404);
+        app(\App\Services\AuditLogger::class)->record('document_downloaded', $document, [], ['file_name' => $document->original_name], 'Daily report supporting document downloaded.');
         return Storage::disk('local')->download($document->file_path, $document->original_name);
     }
 
@@ -159,7 +161,7 @@ class DailyReportController extends Controller
             'description' => ['required', 'string', 'max:30000'],
             'photograph' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'documents' => ['nullable', 'array', 'max:5'],
-            'documents.*' => ['file', 'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,csv,txt,jpg,jpeg,png', 'max:10240'],
+            'documents.*' => ['file', 'mimes:'.config('projecttrack.document.allowed_mimes', 'pdf,doc,docx,xls,xlsx,ppt,pptx,csv,txt,jpg,jpeg,png'), 'max:'.(int) config('projecttrack.document.max_upload_kb', 20480)],
         ]);
     }
 

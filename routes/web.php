@@ -12,6 +12,7 @@ use App\Http\Controllers\DailyReports\DailyReportController;
 use App\Http\Controllers\Documents\DocumentController;
 use App\Http\Controllers\Deadlines\DeadlineExtensionController;
 use App\Http\Controllers\Dashboard\DashboardController;
+use App\Http\Controllers\Audit\AuditLogController;
 
 Route::get('/', function () {
     return Auth::check() ? redirect()->route('dashboard') : redirect()->route('login');
@@ -25,6 +26,11 @@ Route::middleware([
     Route::get('/dashboard', DashboardController::class)
         ->middleware('permission:dashboard.view')
         ->name('dashboard');
+
+    Route::prefix('audit-logs')->name('audit-logs.')->middleware('permission:audit_logs.view')->group(function () {
+        Route::get('/', [AuditLogController::class, 'index'])->name('index');
+        Route::get('/export', [AuditLogController::class, 'export'])->middleware('permission:audit_logs.export')->name('export');
+    });
 
     Route::prefix('reports')->name('reports.')->middleware('permission:reports.view')->group(function () {
         Route::get('/', [\App\Http\Controllers\Reports\ReportController::class, 'index'])->name('index');
@@ -48,6 +54,15 @@ Route::middleware([
         Route::get('/preferences', [\App\Http\Controllers\Notifications\NotificationCenterController::class,'preferences'])->name('preferences');
         Route::put('/preferences', [\App\Http\Controllers\Notifications\NotificationCenterController::class,'updatePreferences'])->name('preferences.update');
     });
+    Route::prefix('admin/settings')->name('admin.settings.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Admin\SystemSettingsController::class, 'index'])->middleware('permission:settings.view|settings.manage')->name('index');
+        Route::put('/', [\App\Http\Controllers\Admin\SystemSettingsController::class, 'update'])->middleware('permission:settings.manage')->name('update');
+        Route::get('/roles', [\App\Http\Controllers\Admin\SystemSettingsController::class, 'roles'])->middleware('permission:roles.view|roles.update')->name('roles');
+        Route::put('/roles/{role}', [\App\Http\Controllers\Admin\SystemSettingsController::class, 'updateRole'])->middleware('permission:roles.update')->name('roles.update');
+        Route::post('/backup', [\App\Http\Controllers\Admin\SystemSettingsController::class, 'backup'])->middleware('permission:backups.manage')->name('backup');
+        Route::get('/backup/{filename}', [\App\Http\Controllers\Admin\SystemSettingsController::class, 'downloadBackup'])->middleware('permission:backups.manage')->name('backup.download');
+    });
+
     Route::prefix('admin/notifications')->name('admin.notifications.')->middleware('permission:notifications.manage')->group(function () {
         Route::get('/settings', [\App\Http\Controllers\Notifications\NotificationAdminController::class,'settings'])->name('settings');
         Route::put('/settings', [\App\Http\Controllers\Notifications\NotificationAdminController::class,'updateSettings'])->name('settings.update');

@@ -14,6 +14,12 @@ trait PasswordValidationRules
      */
     protected function passwordRules(): array
     {
-        return ['required', 'string', Password::default(), 'confirmed'];
+        $policy = app(\App\Services\SystemSettings::class)->get('password_policy', ['min' => 12, 'letters' => true, 'mixed' => true, 'numbers' => true, 'symbols' => true]);
+        $rule = Password::min((int) ($policy['min'] ?? 12));
+        if ($policy['letters'] ?? true) $rule->letters();
+        if ($policy['mixed'] ?? true) $rule->mixedCase();
+        if ($policy['numbers'] ?? true) $rule->numbers();
+        if ($policy['symbols'] ?? true) $rule->symbols();
+        return ['required', 'string', $rule, 'confirmed'];
     }
 }

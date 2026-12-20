@@ -94,6 +94,7 @@ class RolePermissionSeeder extends Seeder
         'templates.manage' => 'Create and manage project templates',
         'settings.view' => 'View system settings',
         'settings.manage' => 'Manage system settings',
+        'backups.manage' => 'Create and download protected system backups',
     ];
 
     /**

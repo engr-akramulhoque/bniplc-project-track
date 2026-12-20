@@ -10,3 +10,4 @@ Artisan::command('inspire', function () {
 use Illuminate\Support\Facades\Schedule;
 
 Schedule::command('bni:send-deadline-reminders')->dailyAt('08:00')->withoutOverlapping();
+Schedule::command('bni:prune-audit-logs')->weeklyOn(0, '02:30')->withoutOverlapping();

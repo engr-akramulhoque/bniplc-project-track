@@ -15,7 +15,7 @@ class ProjectDocumentController extends Controller
     {
         $this->authorize('view', $project);
         abort_unless($request->user()->can('documents.upload') || $request->user()->can('documents.manage'), 403);
-        $request->validate(['document' => ['required','file','max:20480','mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,csv,txt,jpg,jpeg,png']]);
+        $request->validate(['document' => ['required','file','max:'.(int) config('projecttrack.document.max_upload_kb',20480),'mimes:'.config('projecttrack.document.allowed_mimes','pdf,doc,docx,xls,xlsx,ppt,pptx,csv,txt,jpg,jpeg,png')]]);
         $file = $request->file('document');
         $path = $file->store('projects/'.$project->id.'/documents', 'public');
         $document = $project->documents()->create([
@@ -29,11 +29,12 @@ class ProjectDocumentController extends Controller
         return back()->with('status', 'Project document uploaded.');
     }
 
-    public function download(Project $project, ProjectDocument $document): StreamedResponse
+    public function download(Request $request, Project $project, ProjectDocument $document): StreamedResponse
     {
         $this->authorize('view', $project);
         abort_unless($document->project_id === $project->id, 404);
         abort_unless(Storage::disk('public')->exists($document->file_path), 404);
+        app(\App\Services\AuditLogger::class)->record('document_downloaded', $document, [], ['file_name' => $document->original_name], 'Project document downloaded.');
         return Storage::disk('public')->download($document->file_path, $document->original_name);
     }
 

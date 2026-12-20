@@ -20,7 +20,7 @@ class DashboardController extends Controller
         $user = $request->user();
         $projectsQuery = Project::query()->visibleTo($user)->with(['manager:id,name', 'department:id,name']);
 
-        if ($request->filled('status') && in_array($request->status, Project::STATUSES, true)) {
+        if ($request->filled('status') && array_key_exists($request->status, config('projecttrack.project_status_labels', []))) {
             $projectsQuery->where('status', $request->status);
         }
         if ($request->filled('department_id')) {

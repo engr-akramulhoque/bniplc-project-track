@@ -37,7 +37,7 @@
                     <div class="p-12 text-center text-gray-500">No records match the selected report filters.</div>
                 @endif
             </div>
-            <div class="p-4 border-t text-xs text-gray-500">Generated {{ now()->format('d M Y, h:i A') }} · Data is restricted to projects you are authorized to access.</div>
+            <div class="p-4 border-t text-xs text-gray-500">Generated {{ now()->format(config('projecttrack.date_format', 'd M Y').', h:i A') }} · Data is restricted to projects you are authorized to access.</div>
         </div>
         <div class="print:hidden flex justify-end"><button onclick="window.print()" class="px-4 py-2 rounded-md bg-gray-800 text-white">Print report</button></div>
     </div></div>

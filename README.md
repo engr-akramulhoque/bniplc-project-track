@@ -102,3 +102,11 @@ See `README-PHASE-12.md` for the reporting workspace, ten report types, filterin
 ## Phase 13 — Dashboard & Administration Improvements
 
 See [README-PHASE-13.md](README-PHASE-13.md) for the management dashboard, scoped project metrics, progress charts, deadline and workflow widgets, activity feed, filters, and permission-aware rendering.
+
+## Phase 14 — Audit Trail & Activity Logging
+
+See [README-PHASE-14.md](README-PHASE-14.md) for the central audit schema, event coverage, sensitive-value redaction, audit access permissions, search, CSV export and deployment checks.
+
+## Phase 15 — Admin Settings, Configuration & Security
+
+See [README-PHASE-15.md](README-PHASE-15.md) for the configurable administration workspace, workflow and status configuration, SMTP/email settings, document policy, password/session security, role permissions, audit retention, protected database/document backups, and production deployment/security verification checklist.

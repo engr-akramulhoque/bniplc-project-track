@@ -33,8 +33,8 @@ class ProjectController extends Controller
         return view('projects.index', [
             'projects' => $query->latest()->paginate(15)->withQueryString(),
             'departments' => Department::where('is_active', true)->orderBy('name')->get(['id', 'name']),
-            'categories' => Project::whereNotNull('category')->distinct()->orderBy('category')->pluck('category'),
-            'statuses' => Project::STATUSES,
+            'statuses' => config('projecttrack.project_status_labels', []),
+            'categories' => config('projecttrack.project_categories', []),
         ]);
     }
 
@@ -97,11 +97,11 @@ class ProjectController extends Controller
             $data['cover_image_path'] = $request->file('cover_image')->store('projects/covers', 'public');
         }
         $before = $project->only(['name', 'status', 'department_id', 'project_manager_id', 'target_completion_date']);
-        DB::transaction(function () use ($project, $data, $team, $before) {
+        DB::transaction(function () use ($project, $data, $team, $before, $currentTeam) {
             $project->update($data);
             $project->teamMembers()->sync($team);
             $project->logActivity('updated', 'Project details updated.', ['before' => $before, 'after' => $project->fresh()->only(array_keys($before))]);
-            $project->logActivity('team_updated', 'Project team assignment updated.', ['user_ids' => $team]);
+            $project->logActivity('team_updated', 'Project team assignment updated.', ['before_user_ids' => $currentTeam, 'after_user_ids' => $team]);
         });
         return redirect()->route('projects.show', $project)->with('status', 'Project updated successfully.');
     }
@@ -119,7 +119,7 @@ class ProjectController extends Controller
         return $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'reference_number' => ['nullable', 'string', 'max:80', Rule::unique('projects', 'reference_number')->ignore($project?->id)],
-            'category' => ['nullable', 'string', 'max:120'],
+            'category' => ['nullable', 'string', 'max:120', Rule::in(array_values(array_filter(array_merge(config('projecttrack.project_categories', []), [$project?->category]))))],
             'description' => ['nullable', 'string', 'max:10000'],
             'start_date' => ['nullable', 'date'],
             'target_completion_date' => ['nullable', 'date', function ($attribute, $value, $fail) use ($request) {
@@ -127,7 +127,7 @@ class ProjectController extends Controller
             }],
             'project_manager_id' => ['nullable', Rule::exists('users', 'id')->where('is_active', true)],
             'department_id' => ['nullable', Rule::exists('departments', 'id')->where('is_active', true)],
-            'status' => ['required', Rule::in(Project::STATUSES)],
+            'status' => ['required', Rule::in(array_keys(config('projecttrack.project_status_labels', [])))],
             'team_members' => ['nullable', 'array'],
             'team_members.*' => ['integer', 'distinct', Rule::exists('users', 'id')->where('is_active', true)],
             'cover_image' => ['nullable', 'image', 'max:5120'],
@@ -139,7 +139,8 @@ class ProjectController extends Controller
         return [
             'departments' => Department::where('is_active', true)->orderBy('name')->get(['id', 'name']),
             'employees' => User::where('is_active', true)->orderBy('name')->get(['id', 'name', 'employee_id', 'department_id']),
-            'statuses' => Project::STATUSES,
+            'statuses' => config('projecttrack.project_status_labels', []),
+            'categories' => config('projecttrack.project_categories', []),
         ];
     }
 

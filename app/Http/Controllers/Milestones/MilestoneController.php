@@ -45,7 +45,7 @@ class MilestoneController extends Controller
 
         return view('milestones.index', [
             'milestones' => $query->latest()->paginate(15)->withQueryString(),
-            'statuses' => Milestone::STATUSES,
+            'statuses' => config('projecttrack.milestone_status_labels', []),
             'projects' => Project::query()->when(! $user->hasAnyRole(['super-admin', 'system-admin', 'director']) && ! $user->can('projects.manage'), function ($q) use ($user) {
                 $q->where(function ($visible) use ($user) {
                     $visible->where('project_manager_id', $user->id)->orWhere('created_by', $user->id)->orWhereHas('teamMembers', fn ($team) => $team->where('users.id', $user->id))
@@ -145,7 +145,7 @@ class MilestoneController extends Controller
         abort_unless($milestone->project_id === $project->id, 404);
         $this->authorize('view', $milestone);
         abort_unless($request->user()->can('documents.upload') || $request->user()->can('documents.manage'), 403);
-        $data = $request->validate(['document' => ['required', 'file', 'max:10240', 'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,csv,jpg,jpeg,png']]);
+        $data = $request->validate(['document' => ['required', 'file', 'max:'.(int) config('projecttrack.document.max_upload_kb',20480), 'mimes:'.config('projecttrack.document.allowed_mimes','pdf,doc,docx,xls,xlsx,ppt,pptx,csv,jpg,jpeg,png')]]);
         $file = $data['document'];
         $path = $file->store('milestones/'.$milestone->id.'/documents', 'public');
         $document = $milestone->documents()->create([
@@ -165,6 +165,7 @@ class MilestoneController extends Controller
         $this->authorize('view', $milestone);
         abort_unless($request->user()->can('documents.view') || $request->user()->can('documents.manage'), 403);
         abort_unless(Storage::disk('public')->exists($document->file_path), 404);
+        app(\App\Services\AuditLogger::class)->record('document_downloaded', $document, [], ['file_name' => $document->original_name], 'Milestone document downloaded.');
         return Storage::disk('public')->download($document->file_path, $document->original_name);
     }
 
@@ -185,7 +186,7 @@ class MilestoneController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:10000'],
             'start_date' => ['nullable', 'date'],
-            'status' => ['required', Rule::in(Milestone::STATUSES)],
+            'status' => ['required', Rule::in(array_keys(config('projecttrack.milestone_status_labels', [])))],
             'responsible_user_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where('is_active', true)],
         ];
 
@@ -214,7 +215,7 @@ class MilestoneController extends Controller
         return [
             'project' => $project,
             'employees' => User::where('is_active', true)->orderBy('name')->get(['id', 'name', 'employee_id', 'designation']),
-            'statuses' => Milestone::STATUSES,
+            'statuses' => config('projecttrack.milestone_status_labels', []),
         ];
     }
 

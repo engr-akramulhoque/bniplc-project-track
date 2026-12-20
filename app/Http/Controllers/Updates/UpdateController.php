@@ -29,7 +29,7 @@ class UpdateController extends Controller
         $query->when($request->filled('q'),fn($q)=>$q->where(fn($s)=>$s->where('title','like','%'.$request->q.'%')->orWhere('reference_number','like','%'.$request->q.'%')))
             ->when($request->filled('status'),fn($q)=>$q->where('status',$request->status))
             ->when($request->filled('project_id'),fn($q)=>$q->where('project_id',$request->integer('project_id')));
-        return view('updates.index',['updates'=>$query->latest()->paginate(15)->withQueryString(),'statuses'=>array_merge(array_keys(config('projecttrack.update_statuses')), ['cancelled'])]);
+        return view('updates.index',['updates'=>$query->latest()->paginate(15)->withQueryString(),'statuses'=>array_merge(collect(config('projecttrack.update_statuses'))->mapWithKeys(fn($row,$key)=>[$key=>$row['label']])->all(), ['cancelled'=>'Cancelled'])]);
     }
 
     public function create(Project $project, Milestone $milestone): View
@@ -89,6 +89,9 @@ class UpdateController extends Controller
         $this->assertParent($project,$milestone,$update);
         $next=['submitted'=>'processing','processing'=>'achieved','achieved'=>'completed'];$to=$next[$update->status]??null;abort_unless($to,422,'This update has no next review status.');
         $this->authorize($to==='completed'?'complete':'review',$update);
+        if ($to === 'completed' && config('projecttrack.workflow.require_director_completion', false)) {
+            abort_unless($request->user()->hasAnyRole(['director', 'system-admin', 'super-admin']), 403, 'System configuration requires a director to approve update completion.');
+        }
         $data=$request->validate(['remarks'=>['nullable','string','max:5000']]);
         DB::transaction(function()use($update,$milestone,$to,$data){$update->recordStatus($to,$data['remarks']??null);$this->progress->recalculateForMilestone($milestone);});
         $update->loadMissing(['project','responsible','creator']);
@@ -99,14 +102,14 @@ class UpdateController extends Controller
     public function cancel(Request $request, Project $project, Milestone $milestone, Update $update): RedirectResponse
     {
         $this->assertParent($project,$milestone,$update);$this->authorize('cancel',$update);
-        $data=$request->validate(['cancellation_reason'=>['required','string','max:5000']]);
+        $data=$request->validate(['cancellation_reason'=>[config('projecttrack.workflow.require_cancellation_reason', true) ? 'required' : 'nullable','string','max:5000']]);
         DB::transaction(function()use($update,$milestone,$data){$update->cancel($data['cancellation_reason']);$this->progress->recalculateForMilestone($milestone);});
         return back()->with('status','Update cancelled and excluded from progress calculations.');
     }
 
     public function reopen(Request $request, Project $project, Milestone $milestone, Update $update): RedirectResponse
     {
-        $this->assertParent($project,$milestone,$update);$this->authorize('reopen',$update);
+        $this->assertParent($project,$milestone,$update);abort_unless(config('projecttrack.workflow.allow_reopen', true),403,'Update reopening is disabled by system configuration.');$this->authorize('reopen',$update);
         $data=$request->validate(['remarks'=>['required','string','max:5000']]);
         DB::transaction(function()use($update,$milestone,$data){$update->forceFill(['cancelled_at'=>null,'cancellation_reason'=>null])->save();$update->recordStatus('processing',$data['remarks']);$this->progress->recalculateForMilestone($milestone);});
         return back()->with('status','Update reopened for processing.');

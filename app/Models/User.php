@@ -65,6 +65,11 @@ class User extends Authenticatable implements MustVerifyEmail
     ];
 
 
+    public function auditLogs(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(AuditLog::class);
+    }
+
     public function department(): BelongsTo
     {
         return $this->belongsTo(Department::class);

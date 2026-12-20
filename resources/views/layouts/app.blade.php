@@ -18,8 +18,8 @@
 <div class="app-shell">
     <aside class="app-sidebar" id="appSidebar">
         <a href="{{ route('dashboard') }}" class="brand-lockup">
-            <span class="brand-mark">BNI</span>
-            <span class="brand-copy"><strong>ProjectTrack</strong><small>Bangladesh National Insurance PLC</small></span>
+            <span class="brand-mark">@if(app(\App\Services\SystemSettings::class)->get('logo_path'))<img src="{{ Storage::disk('public')->url(app(\App\Services\SystemSettings::class)->get('logo_path')) }}" alt="BNI" style="width:34px;height:34px;object-fit:contain">@else BNI @endif</span>
+            <span class="brand-copy"><strong>ProjectTrack</strong><small>{{ app(\App\Services\SystemSettings::class)->get('organization_name', 'Bangladesh National Insurance PLC') }}</small></span>
         </a>
         <div class="sidebar-caption">WORKSPACE</div>
         <nav class="sidebar-nav">
@@ -60,12 +60,12 @@
                 <a href="#" class="sidebar-link"><i class="bi bi-shield-lock"></i><span>Roles & Permissions</span></a>
             @endcanany
             @canany(['settings.view', 'settings.manage'])
-                <a href="#" class="sidebar-link"><i class="bi bi-gear"></i><span>System Settings</span></a>
+                <a href="{{ route('admin.settings.index') }}" class="sidebar-link {{ request()->routeIs('admin.settings.*') ? 'active' : '' }}"><i class="bi bi-gear"></i><span>System Settings</span></a>
             @endcanany
             <a href="{{ route('notifications.index') }}" class="sidebar-link {{ request()->routeIs('notifications.*') ? 'active' : '' }}"><i class="bi bi-bell"></i><span>Notifications</span></a>
             @can('notifications.manage')<a href="{{ route('admin.notifications.settings') }}" class="sidebar-link {{ request()->routeIs('admin.notifications.*') ? 'active' : '' }}"><i class="bi bi-envelope-gear"></i><span>Notification Settings</span></a>@endcan
             @can('audit_logs.view')
-                <a href="#" class="sidebar-link"><i class="bi bi-journal-text"></i><span>Audit Logs</span></a>
+                <a href="{{ route('audit-logs.index') }}" class="sidebar-link {{ request()->routeIs('audit-logs.*') ? 'active' : '' }}"><i class="bi bi-journal-text"></i><span>Audit Logs</span></a>
             @endcan
         </nav>
         <div class="sidebar-footer">
@@ -102,7 +102,7 @@
             @if (session('status'))<div class="alert alert-success alert-dismissible fade show" role="alert">{{ session('status') }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>@endif
             {{ $slot }}
         </main>
-        <footer class="app-footer"><span>© {{ date('Y') }} Bangladesh National Insurance PLC</span><span>Project Progress Monitoring & Management System</span></footer>
+        <footer class="app-footer"><span>© {{ date('Y') }} {{ app(\App\Services\SystemSettings::class)->get('organization_name', 'Bangladesh National Insurance PLC') }}</span><span>{{ app(\App\Services\SystemSettings::class)->get('organization_tagline', 'Project Progress Monitoring & Management System') }}</span></footer>
     </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>

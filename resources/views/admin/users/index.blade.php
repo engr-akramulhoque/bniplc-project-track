@@ -26,7 +26,7 @@
                 <td><div>{{ $user->department?->name ?? 'Unassigned' }}</div><small class="text-secondary">{{ $user->designation ?: '—' }}</small></td>
                 <td>{{ $user->roles->pluck('name')->map(fn($role) => str($role)->replace('-', ' ')->title())->join(', ') ?: 'Unassigned' }}</td>
                 <td><span class="badge {{ $user->is_active ? 'text-bg-success' : 'text-bg-secondary' }}">{{ $user->is_active ? 'Active' : 'Inactive' }}</span></td>
-                <td>{{ $user->last_login_at?->format('d M Y, h:i A') ?? 'Never' }}</td>
+                <td>{{ $user->last_login_at?->format(config('projecttrack.date_format', 'd M Y').', h:i A') ?? 'Never' }}</td>
                 <td class="text-end"><a href="{{ route('admin.users.show', $user) }}" class="btn btn-sm btn-light border">View</a></td>
             </tr>
         @empty<tr><td colspan="7" class="text-center text-secondary py-5">No employee accounts match your search.</td></tr>@endforelse

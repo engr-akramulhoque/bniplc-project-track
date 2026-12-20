@@ -14,6 +14,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
+use App\Services\AuditLogger;
 
 class UserController extends Controller
 {
@@ -74,6 +75,11 @@ class UserController extends Controller
             return $user;
         });
 
+        app(AuditLogger::class)->record('permission_changed', $user, [], [
+            'roles' => $user->getRoleNames()->values()->all(),
+            'direct_permissions' => $user->getDirectPermissions()->pluck('name')->values()->all(),
+        ], 'Initial role and direct permission assignments recorded.');
+
         $user->sendEmailVerificationNotification();
         $status = Password::sendResetLink(['email' => $user->email]);
         $message = __($status) === $status
@@ -102,6 +108,10 @@ class UserController extends Controller
         $validated = $this->validateUser($request, $user);
         abort_if(($validated['role'] ?? null) === 'super-admin' && ! $request->user()->hasRole('super-admin'), 403, 'Only a Super Administrator can assign this role.');
         abort_if($user->hasRole('super-admin') && ($validated['role'] ?? 'super-admin') !== 'super-admin' && User::role('super-admin')->where('is_active', true)->count() <= 1, 422, 'The last active Super Administrator cannot be demoted.');
+        $oldAccess = [
+            'roles' => $user->getRoleNames()->values()->all(),
+            'direct_permissions' => $user->getDirectPermissions()->pluck('name')->values()->all(),
+        ];
 
         DB::transaction(function () use ($validated, $user) {
             $user->update([
@@ -119,6 +129,14 @@ class UserController extends Controller
                 $user->syncPermissions($validated['direct_permissions'] ?? []);
             }
         });
+
+        $newAccess = [
+            'roles' => $user->fresh()->getRoleNames()->values()->all(),
+            'direct_permissions' => $user->fresh()->getDirectPermissions()->pluck('name')->values()->all(),
+        ];
+        if ($oldAccess !== $newAccess) {
+            app(AuditLogger::class)->record('permission_changed', $user, $oldAccess, $newAccess, 'User role or direct permissions changed.');
+        }
 
         return redirect()->route('admin.users.show', $user)->with('status', 'Employee information updated successfully.');
     }
