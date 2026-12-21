@@ -173,20 +173,17 @@ class SystemSettingsController extends Controller
         return back()->with('status', 'System settings saved and applied. SMTP password was stored encrypted.');
     }
 
-    public function roles(Request $request): View
+    public function roles(Request $request): RedirectResponse
     {
         abort_unless($request->user()->can('roles.view') || $request->user()->can('roles.update'), 403);
-        return view('admin.settings.roles', [
-            'roles' => Role::query()->with('permissions')->whereNotIn('name', ['super-admin', 'system-admin'])->orderBy('name')->get(),
-            'permissions' => Permission::query()->where('guard_name', 'web')->orderBy('name')->get(),
-        ]);
+        return redirect()->route('admin.roles.index');
     }
 
     public function updateRole(Request $request, Role $role, AuditLogger $audit): RedirectResponse
     {
         abort_unless($request->user()->can('roles.update'), 403);
         abort_if(in_array($role->name, ['super-admin', 'system-admin'], true), 403, 'Protected administrator roles cannot be modified here.');
-        $data = $request->validate(['permissions' => ['nullable', 'array'], 'permissions.*' => ['string', 'exists:permissions,name']]);
+        $data = $request->validate(['permissions' => ['nullable', 'array'], 'permissions.*' => ['string', Rule::exists('permissions', 'name')->where('guard_name', 'web')]]);
         $old = $role->permissions()->pluck('name')->all();
         $role->syncPermissions($data['permissions'] ?? []);
         $audit->record('role_permissions_changed', $role, ['permissions' => $old], ['permissions' => $data['permissions'] ?? []], 'Role permissions were changed.', 'Role & Permissions');

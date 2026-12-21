@@ -12,11 +12,11 @@ class DailyReport extends Model
 {
     use SoftDeletes;
 
-    protected $fillable = ['reference_number', 'project_id', 'milestone_id', 'update_id', 'report_date', 'description', 'photograph_path', 'created_by'];
+    protected $fillable = ['reference_number', 'project_id', 'milestone_id', 'update_id', 'report_date', 'description', 'photograph_path', 'is_public', 'created_by'];
 
     protected function casts(): array
     {
-        return ['report_date' => 'date'];
+        return ['report_date' => 'date', 'is_public' => 'boolean'];
     }
 
     public function project(): BelongsTo { return $this->belongsTo(Project::class); }

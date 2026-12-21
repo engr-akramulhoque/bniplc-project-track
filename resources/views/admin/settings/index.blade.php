@@ -8,7 +8,7 @@
     @endphp
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div><h1 class="h4 mb-1">Configuration centre</h1><p class="text-muted mb-0">Manage organization identity, workflow, notifications, storage and security controls.</p></div>
-        @can('roles.view')<a class="btn btn-outline-primary" href="{{ route('admin.settings.roles') }}"><i class="bi bi-shield-lock me-1"></i>Roles & Permissions</a>@endcan
+        @can('roles.view')<a class="btn btn-outline-primary" href="{{ route('admin.roles.index') }}"><i class="bi bi-shield-lock me-1"></i>Roles & Permissions</a>@endcan
     </div>
     @if ($errors->any())<div class="alert alert-danger"><strong>Please review the following:</strong><ul class="mb-0 mt-1">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
     <form method="POST" action="{{ route('admin.settings.update') }}" enctype="multipart/form-data">

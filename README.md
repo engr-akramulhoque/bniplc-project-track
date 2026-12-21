@@ -110,3 +110,8 @@ See [README-PHASE-14.md](README-PHASE-14.md) for the central audit schema, event
 ## Phase 15 — Admin Settings, Configuration & Security
 
 See [README-PHASE-15.md](README-PHASE-15.md) for the configurable administration workspace, workflow and status configuration, SMTP/email settings, document policy, password/session security, role permissions, audit retention, protected database/document backups, and production deployment/security verification checklist.
+
+
+## Phase 16 — Public Project Portal and Final Completion
+
+See [README-PHASE-16.md](README-PHASE-16.md) for the public portal, publication safeguards, Role & Permission administration, migration and verification notes.

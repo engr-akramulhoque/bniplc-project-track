@@ -48,6 +48,13 @@ class DailyReportController extends Controller
         $report = DB::transaction(function () use ($request, $data) {
             $data['reference_number'] = $this->reference();
             $data['created_by'] = $request->user()->id;
+            if ($request->user()->can('projects.manage')) {
+                $data['is_public'] = $request->boolean('is_public');
+            } elseif ($request->hasFile('photograph')) {
+                $data['is_public'] = false;
+            } else {
+                unset($data['is_public']);
+            }
             unset($data['photograph'], $data['documents']);
             if ($request->hasFile('photograph')) $data['photograph_path'] = $request->file('photograph')->store('daily-reports/photographs', 'local');
             $report = DailyReport::create($data);
@@ -83,6 +90,13 @@ class DailyReportController extends Controller
         DB::transaction(function () use ($request, $dailyReport, $data) {
             $before = $dailyReport->only(['project_id', 'milestone_id', 'update_id', 'report_date', 'description']);
             $before['photograph_path'] = $dailyReport->photograph_path;
+            if ($request->user()->can('projects.manage')) {
+                $data['is_public'] = $request->boolean('is_public');
+            } elseif ($request->hasFile('photograph')) {
+                $data['is_public'] = false;
+            } else {
+                unset($data['is_public']);
+            }
             unset($data['photograph'], $data['documents']);
             if ($request->hasFile('photograph')) {
                 if ($dailyReport->photograph_path) Storage::disk('local')->delete($dailyReport->photograph_path);
@@ -159,6 +173,7 @@ class DailyReportController extends Controller
             'update_id' => ['nullable', 'integer', Rule::exists('updates', 'id')->whereNull('deleted_at')],
             'report_date' => ['required', 'date', 'before_or_equal:today'],
             'description' => ['required', 'string', 'max:30000'],
+            'is_public' => ['nullable', 'boolean'],
             'photograph' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'documents' => ['nullable', 'array', 'max:5'],
             'documents.*' => ['file', 'mimes:'.config('projecttrack.document.allowed_mimes', 'pdf,doc,docx,xls,xlsx,ppt,pptx,csv,txt,jpg,jpeg,png'), 'max:'.(int) config('projecttrack.document.max_upload_kb', 20480)],

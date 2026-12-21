@@ -44,7 +44,7 @@
                 <a href="{{ route('documents.index') }}" class="sidebar-link {{ request()->routeIs('documents.*') ? 'active' : '' }}"><i class="bi bi-folder2-open"></i><span>Document Register</span></a>
             @endcanany
 
-            @canany(['reports.view', 'reports.export', 'users.view', 'users.manage', 'roles.view', 'settings.view', 'settings.manage', 'audit_logs.view', 'departments.view', 'departments.manage'])
+            @canany(['reports.view', 'reports.export', 'users.view', 'users.manage', 'roles.view', 'roles.delete', 'settings.view', 'settings.manage', 'audit_logs.view', 'departments.view', 'departments.manage'])
                 <div class="sidebar-caption mt-4">MANAGEMENT</div>
             @endcanany
             @canany(['reports.view', 'reports.export'])
@@ -56,8 +56,8 @@
             @canany(['departments.view', 'departments.manage'])
                 <a href="{{ route('admin.departments.index') }}" class="sidebar-link {{ request()->routeIs('admin.departments.*') ? 'active' : '' }}"><i class="bi bi-diagram-3"></i><span>Departments</span></a>
             @endcanany
-            @canany(['roles.view', 'roles.create', 'roles.update', 'permissions.assign_direct'])
-                <a href="#" class="sidebar-link"><i class="bi bi-shield-lock"></i><span>Roles & Permissions</span></a>
+            @canany(['roles.view', 'roles.create', 'roles.update', 'roles.delete', 'permissions.assign_direct'])
+                <a href="{{ route('admin.roles.index') }}" class="sidebar-link {{ request()->routeIs('admin.roles.*') ? 'active' : '' }}"><i class="bi bi-shield-lock"></i><span>Roles & Permissions</span></a>
             @endcanany
             @canany(['settings.view', 'settings.manage'])
                 <a href="{{ route('admin.settings.index') }}" class="sidebar-link {{ request()->routeIs('admin.settings.*') ? 'active' : '' }}"><i class="bi bi-gear"></i><span>System Settings</span></a>

@@ -55,7 +55,8 @@ class UserController extends Controller
     {
         $this->authorize('create', User::class);
         $validated = $this->validateUser($request);
-        abort_if(($validated['role'] ?? null) === 'super-admin' && ! $request->user()->hasRole('super-admin'), 403, 'Only a Super Administrator can assign this role.');
+        if ($request->user()->can('users.assign_roles')) $this->assertRoleAssignment($request->user(), $validated['role'] ?? 'employee');
+        if ($request->user()->can('permissions.assign_direct')) $this->assertDirectPermissions($request->user(), $validated['direct_permissions'] ?? []);
 
         $user = DB::transaction(function () use ($validated) {
             $user = User::create([
@@ -99,14 +100,27 @@ class UserController extends Controller
     public function edit(User $user): View
     {
         $this->authorize('update', $user);
+        abort_if($user->hasAnyRole(['super-admin', 'system-admin']) && !auth()->user()->hasRole('super-admin'), 403, 'Only a Super Administrator can edit protected administrator accounts.');
         return view('admin.users.edit', ['user' => $user->load(['department', 'roles', 'permissions'])] + $this->formData());
     }
 
     public function update(Request $request, User $user): RedirectResponse
     {
         $this->authorize('update', $user);
+        abort_if($user->hasAnyRole(['super-admin', 'system-admin']) && !$request->user()->hasRole('super-admin'), 403, 'Only a Super Administrator can edit protected administrator accounts.');
         $validated = $this->validateUser($request, $user);
-        abort_if(($validated['role'] ?? null) === 'super-admin' && ! $request->user()->hasRole('super-admin'), 403, 'Only a Super Administrator can assign this role.');
+        if ($request->user()->can('users.assign_roles') && ($validated['role'] ?? null) !== $user->roles()->value('name')) {
+            $this->assertRoleAssignment($request->user(), $validated['role'] ?? 'employee');
+        }
+        if ($request->user()->can('permissions.assign_direct') && !$request->user()->hasRole('super-admin')) {
+            $available = $request->user()->getAllPermissions()->pluck('name')->all();
+            $requested = $validated['direct_permissions'] ?? [];
+            abort_if(array_diff($requested, $available), 403, 'You cannot grant direct permissions that are not assigned to your own account.');
+            $preserved = $user->getDirectPermissions()->pluck('name')->diff($available)->all();
+            $validated['direct_permissions'] = array_values(array_unique(array_merge($requested, $preserved)));
+        } elseif ($request->user()->can('permissions.assign_direct')) {
+            $this->assertDirectPermissions($request->user(), $validated['direct_permissions'] ?? []);
+        }
         abort_if($user->hasRole('super-admin') && ($validated['role'] ?? 'super-admin') !== 'super-admin' && User::role('super-admin')->where('is_active', true)->count() <= 1, 422, 'The last active Super Administrator cannot be demoted.');
         $oldAccess = [
             'roles' => $user->getRoleNames()->values()->all(),
@@ -181,6 +195,26 @@ class UserController extends Controller
         return back()->with('status', 'Profile photo updated successfully.');
     }
 
+
+    private function assertRoleAssignment(User $actor, string $roleName): void
+    {
+        $role = Role::query()->where('guard_name', 'web')->where('name', $roleName)->firstOrFail();
+        if (in_array($roleName, ['super-admin', 'system-admin'], true)) {
+            abort_unless($actor->hasRole('super-admin'), 403, 'Only a Super Administrator can assign protected administrator roles.');
+            return;
+        }
+        if ($actor->hasRole('super-admin')) return;
+        $available = $actor->getAllPermissions()->pluck('name')->all();
+        abort_if($role->permissions()->whereNotIn('name', $available)->exists(), 403, 'You cannot assign a role with permissions beyond your own access.');
+    }
+
+    private function assertDirectPermissions(User $actor, array $permissionNames): void
+    {
+        if ($actor->hasRole('super-admin')) return;
+        $available = $actor->getAllPermissions()->pluck('name')->all();
+        abort_if(array_diff($permissionNames, $available), 403, 'You cannot grant direct permissions that are not assigned to your own account.');
+    }
+
     private function validateUser(Request $request, ?User $user = null): array
     {
         return $request->validate([
@@ -200,7 +234,7 @@ class UserController extends Controller
     {
         return [
             'departments' => Department::where('is_active', true)->orderBy('name')->get(),
-            'roles' => Role::where('guard_name', 'web')->orderBy('name')->get(),
+            'roles' => Role::where('guard_name', 'web')->when(!auth()->user()->hasRole('super-admin'), fn ($q) => $q->whereNotIn('name', ['super-admin', 'system-admin']))->orderBy('name')->get(),
             'permissions' => Permission::where('guard_name', 'web')->orderBy('name')->get(),
         ];
     }

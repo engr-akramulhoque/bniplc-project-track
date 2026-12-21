@@ -147,7 +147,7 @@ class MilestoneController extends Controller
         abort_unless($request->user()->can('documents.upload') || $request->user()->can('documents.manage'), 403);
         $data = $request->validate(['document' => ['required', 'file', 'max:'.(int) config('projecttrack.document.max_upload_kb',20480), 'mimes:'.config('projecttrack.document.allowed_mimes','pdf,doc,docx,xls,xlsx,ppt,pptx,csv,jpg,jpeg,png')]]);
         $file = $data['document'];
-        $path = $file->store('milestones/'.$milestone->id.'/documents', 'public');
+        $path = $file->store('milestones/'.$milestone->id.'/documents', 'local');
         $document = $milestone->documents()->create([
             'uploaded_by' => $request->user()->id,
             'original_name' => $file->getClientOriginalName(),
@@ -164,9 +164,9 @@ class MilestoneController extends Controller
         abort_unless($milestone->project_id === $project->id && $document->milestone_id === $milestone->id, 404);
         $this->authorize('view', $milestone);
         abort_unless($request->user()->can('documents.view') || $request->user()->can('documents.manage'), 403);
-        abort_unless(Storage::disk('public')->exists($document->file_path), 404);
+        abort_unless(Storage::disk('local')->exists($document->file_path), 404);
         app(\App\Services\AuditLogger::class)->record('document_downloaded', $document, [], ['file_name' => $document->original_name], 'Milestone document downloaded.');
-        return Storage::disk('public')->download($document->file_path, $document->original_name);
+        return Storage::disk('local')->download($document->file_path, $document->original_name);
     }
 
     public function destroyDocument(Request $request, Project $project, Milestone $milestone, MilestoneDocument $document): RedirectResponse
@@ -174,7 +174,7 @@ class MilestoneController extends Controller
         abort_unless($milestone->project_id === $project->id && $document->milestone_id === $milestone->id, 404);
         $this->authorize('update', $milestone);
         abort_unless($request->user()->can('documents.delete') || $request->user()->can('documents.manage'), 403);
-        Storage::disk('public')->delete($document->file_path);
+        Storage::disk('local')->delete($document->file_path);
         $milestone->logActivity('document_deleted', 'Milestone document deleted.', ['document_id' => $document->id, 'name' => $document->original_name]);
         $document->delete();
         return back()->with('status', 'Milestone document deleted.');

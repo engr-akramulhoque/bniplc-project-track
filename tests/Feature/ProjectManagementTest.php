@@ -68,7 +68,7 @@ class ProjectManagementTest extends TestCase
 
     public function test_project_cover_image_can_be_uploaded(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
         $manager = User::factory()->create();
         $manager->assignRole('project-manager');
 
@@ -79,7 +79,8 @@ class ProjectManagementTest extends TestCase
 
         $project = Project::where('name', 'Image Project')->firstOrFail();
         $this->assertNotNull($project->cover_image_path);
-        Storage::disk('public')->assertExists($project->cover_image_path);
+        Storage::disk('local')->assertExists($project->cover_image_path);
+        $this->actingAs($manager)->get(route('projects.cover', $project))->assertOk();
     }
 
     public function test_project_list_is_available_to_users_with_project_view_permission(): void

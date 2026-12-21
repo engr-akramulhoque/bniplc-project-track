@@ -1,6 +1,5 @@
 <?php
 
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\DepartmentController;
@@ -13,10 +12,16 @@ use App\Http\Controllers\Documents\DocumentController;
 use App\Http\Controllers\Deadlines\DeadlineExtensionController;
 use App\Http\Controllers\Dashboard\DashboardController;
 use App\Http\Controllers\Audit\AuditLogController;
+use App\Http\Controllers\PublicPortal\HomeController as PublicHomeController;
+use App\Http\Controllers\PublicPortal\ProjectController as PublicProjectController;
+use App\Http\Controllers\PublicPortal\UpdateController as PublicUpdateController;
+use App\Http\Controllers\Admin\RolePermissionController;
 
-Route::get('/', function () {
-    return Auth::check() ? redirect()->route('dashboard') : redirect()->route('login');
-});
+Route::get('/', [PublicHomeController::class, 'index'])->name('public.home');
+Route::get('/projects/{project:slug}/cover', [PublicProjectController::class, 'cover'])->name('public.projects.cover');
+Route::get('/projects/{project:slug}', [PublicProjectController::class, 'show'])->name('public.projects.show');
+Route::get('/updates/{update}', [PublicUpdateController::class, 'show'])->name('public.updates.show');
+Route::get('/public-progress-photos/{report}', [PublicUpdateController::class, 'photo'])->name('public.updates.photo');
 
 Route::middleware([
     'auth:sanctum',
@@ -48,25 +53,32 @@ Route::middleware([
     Route::get('/updates', [UpdateController::class, 'index'])->middleware('permission:updates.view')->name('updates.index');
 
     Route::prefix('notifications')->name('notifications.')->group(function () {
-        Route::get('/', [\App\Http\Controllers\Notifications\NotificationCenterController::class,'index'])->name('index');
-        Route::post('/read-all', [\App\Http\Controllers\Notifications\NotificationCenterController::class,'readAll'])->name('read-all');
-        Route::post('/{id}/read', [\App\Http\Controllers\Notifications\NotificationCenterController::class,'read'])->name('read');
-        Route::get('/preferences', [\App\Http\Controllers\Notifications\NotificationCenterController::class,'preferences'])->name('preferences');
-        Route::put('/preferences', [\App\Http\Controllers\Notifications\NotificationCenterController::class,'updatePreferences'])->name('preferences.update');
+        Route::get('/', [\App\Http\Controllers\Notifications\NotificationCenterController::class, 'index'])->name('index');
+        Route::post('/read-all', [\App\Http\Controllers\Notifications\NotificationCenterController::class, 'readAll'])->name('read-all');
+        Route::post('/{id}/read', [\App\Http\Controllers\Notifications\NotificationCenterController::class, 'read'])->name('read');
+        Route::get('/preferences', [\App\Http\Controllers\Notifications\NotificationCenterController::class, 'preferences'])->name('preferences');
+        Route::put('/preferences', [\App\Http\Controllers\Notifications\NotificationCenterController::class, 'updatePreferences'])->name('preferences.update');
     });
+    Route::prefix('admin/roles')->name('admin.roles.')->group(function () {
+        Route::get('/', [RolePermissionController::class, 'index'])->middleware('permission:roles.view|roles.create|roles.update|roles.delete')->name('index');
+        Route::post('/', [RolePermissionController::class, 'store'])->middleware('permission:roles.create')->name('store');
+        Route::put('/{role}', [RolePermissionController::class, 'update'])->middleware('permission:roles.update')->name('update');
+        Route::delete('/{role}', [RolePermissionController::class, 'destroy'])->middleware('permission:roles.delete')->name('destroy');
+    });
+
     Route::prefix('admin/settings')->name('admin.settings.')->group(function () {
         Route::get('/', [\App\Http\Controllers\Admin\SystemSettingsController::class, 'index'])->middleware('permission:settings.view|settings.manage')->name('index');
         Route::put('/', [\App\Http\Controllers\Admin\SystemSettingsController::class, 'update'])->middleware('permission:settings.manage')->name('update');
         Route::get('/roles', [\App\Http\Controllers\Admin\SystemSettingsController::class, 'roles'])->middleware('permission:roles.view|roles.update')->name('roles');
-        Route::put('/roles/{role}', [\App\Http\Controllers\Admin\SystemSettingsController::class, 'updateRole'])->middleware('permission:roles.update')->name('roles.update');
+        Route::put('/roles/{role}', [RolePermissionController::class, 'update'])->middleware('permission:roles.update')->name('roles.update');
         Route::post('/backup', [\App\Http\Controllers\Admin\SystemSettingsController::class, 'backup'])->middleware('permission:backups.manage')->name('backup');
         Route::get('/backup/{filename}', [\App\Http\Controllers\Admin\SystemSettingsController::class, 'downloadBackup'])->middleware('permission:backups.manage')->name('backup.download');
     });
 
     Route::prefix('admin/notifications')->name('admin.notifications.')->middleware('permission:notifications.manage')->group(function () {
-        Route::get('/settings', [\App\Http\Controllers\Notifications\NotificationAdminController::class,'settings'])->name('settings');
-        Route::put('/settings', [\App\Http\Controllers\Notifications\NotificationAdminController::class,'updateSettings'])->name('settings.update');
-        Route::get('/email-logs', [\App\Http\Controllers\Notifications\NotificationAdminController::class,'logs'])->name('logs');
+        Route::get('/settings', [\App\Http\Controllers\Notifications\NotificationAdminController::class, 'settings'])->name('settings');
+        Route::put('/settings', [\App\Http\Controllers\Notifications\NotificationAdminController::class, 'updateSettings'])->name('settings.update');
+        Route::get('/email-logs', [\App\Http\Controllers\Notifications\NotificationAdminController::class, 'logs'])->name('logs');
     });
 
     \Illuminate\Support\Facades\Route::prefix('director-feedback')->name('director-feedback.')->group(function () {
@@ -105,7 +117,8 @@ Route::middleware([
         Route::get('/', [ProjectController::class, 'index'])->middleware('permission:projects.view')->name('index');
         Route::get('/create', [ProjectController::class, 'create'])->middleware('permission:projects.create|projects.manage')->name('create');
         Route::post('/', [ProjectController::class, 'store'])->middleware('permission:projects.create|projects.manage')->name('store');
-        Route::get('/{project}', [ProjectController::class, 'show'])->middleware('permission:projects.view')->name('show');
+        Route::get('/{project}/manage', [ProjectController::class, 'show'])->middleware('permission:projects.view')->name('show');
+        Route::get('/{project}/manage/cover', [ProjectController::class, 'cover'])->middleware('permission:projects.view')->name('cover');
         Route::get('/{project}/edit', [ProjectController::class, 'edit'])->middleware('permission:projects.update|projects.manage')->name('edit');
         Route::put('/{project}', [ProjectController::class, 'update'])->middleware('permission:projects.update|projects.manage')->name('update');
         Route::delete('/{project}', [ProjectController::class, 'destroy'])->middleware('permission:projects.delete|projects.manage')->name('destroy');
@@ -113,7 +126,7 @@ Route::middleware([
         Route::get('/{project}/documents/{document}', [ProjectDocumentController::class, 'download'])->middleware('permission:documents.view|documents.manage')->name('documents.download');
         Route::delete('/{project}/documents/{document}', [ProjectDocumentController::class, 'destroy'])->middleware('permission:documents.delete|documents.manage')->name('documents.destroy');
 
-        Route::prefix('/{project}/milestones')->name('milestones.')->scopeBindings()->group(function () {
+        Route::prefix('{project}/milestones')->name('milestones.')->scopeBindings()->group(function () {
             Route::get('/create', [MilestoneController::class, 'create'])->middleware('permission:milestones.create|milestones.manage')->name('create');
             Route::post('/', [MilestoneController::class, 'store'])->middleware('permission:milestones.create|milestones.manage')->name('store');
             Route::get('/{milestone}', [MilestoneController::class, 'show'])->middleware('permission:milestones.view')->name('show');
@@ -126,7 +139,7 @@ Route::middleware([
             Route::get('/{milestone}/documents/{document}', [MilestoneController::class, 'downloadDocument'])->middleware('permission:documents.view|documents.manage')->name('documents.download');
             Route::delete('/{milestone}/documents/{document}', [MilestoneController::class, 'destroyDocument'])->middleware('permission:documents.delete|documents.manage')->name('documents.destroy');
 
-            Route::prefix('/{milestone}/updates')->name('updates.')->scopeBindings()->group(function () {
+            Route::prefix('{milestone}/updates')->name('updates.')->scopeBindings()->group(function () {
                 Route::get('/create', [UpdateController::class, 'create'])->middleware('permission:updates.create')->name('create');
                 Route::post('/', [UpdateController::class, 'store'])->middleware('permission:updates.create')->name('store');
                 Route::get('/{update}', [UpdateController::class, 'show'])->middleware('permission:updates.view')->name('show');

@@ -123,7 +123,7 @@ class MilestoneManagementTest extends TestCase
 
     public function test_milestone_document_upload_is_recorded(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
         $manager = User::factory()->create();
         $manager->assignRole('project-manager');
         $project = $this->projectFor($manager);

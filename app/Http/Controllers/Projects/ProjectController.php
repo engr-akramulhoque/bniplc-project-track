@@ -48,13 +48,16 @@ class ProjectController extends Controller
     {
         $this->authorize('create', Project::class);
         $data = $this->validated($request);
+        if (!$request->user()->can('projects.manage')) unset($data['is_confidential']);
+        else $data['is_confidential'] = $request->boolean('is_confidential');
         if ($request->filled('project_manager_id') || $request->filled('department_id') || count($request->input('team_members', [])) > 0) $this->authorize('assign', new Project());
         $team = $data['team_members'] ?? [];
         unset($data['team_members'], $data['cover_image']);
         $data['code'] = $this->generateCode();
+        $data['slug'] = $this->uniqueSlug($data['name']);
         $data['reference_number'] = $data['reference_number'] ?? $this->generateReference();
         $data['created_by'] = $request->user()->id;
-        if ($request->hasFile('cover_image')) $data['cover_image_path'] = $request->file('cover_image')->store('projects/covers', 'public');
+        if ($request->hasFile('cover_image')) $data['cover_image_path'] = $request->file('cover_image')->store('projects/covers', 'local');
 
         $project = DB::transaction(function () use ($data, $team) {
             $project = Project::create($data);
@@ -73,6 +76,13 @@ class ProjectController extends Controller
         return view('projects.show', compact('project'));
     }
 
+    public function cover(Project $project)
+    {
+        $this->authorize('view', $project);
+        abort_unless($project->cover_image_path && \Illuminate\Support\Facades\Storage::disk('local')->exists($project->cover_image_path), 404);
+        return \Illuminate\Support\Facades\Storage::disk('local')->response($project->cover_image_path);
+    }
+
     public function edit(Project $project): View
     {
         $this->authorize('update', $project);
@@ -83,7 +93,10 @@ class ProjectController extends Controller
     {
         $this->authorize('update', $project);
         $data = $this->validated($request, $project);
+        if (!$request->user()->can('projects.manage')) unset($data['is_confidential']);
+        else $data['is_confidential'] = $request->boolean('is_confidential');
         $data['reference_number'] = $data['reference_number'] ?: $project->reference_number;
+        if ($project->name !== $data['name']) $data['slug'] = $this->uniqueSlug($data['name'], $project->id);
         $currentTeam = $project->teamMembers()->pluck('users.id')->map(fn($id) => (int) $id)->sort()->values()->all();
         $submittedTeam = collect($request->input('team_members', []))->map(fn($id) => (int) $id)->sort()->values()->all();
         $assignmentChanged = (string) ($request->input('project_manager_id') ?: '') !== (string) ($project->project_manager_id ?: '')
@@ -93,8 +106,8 @@ class ProjectController extends Controller
         $team = $data['team_members'] ?? [];
         unset($data['team_members'], $data['cover_image']);
         if ($request->hasFile('cover_image')) {
-            if ($project->cover_image_path) \Illuminate\Support\Facades\Storage::disk('public')->delete($project->cover_image_path);
-            $data['cover_image_path'] = $request->file('cover_image')->store('projects/covers', 'public');
+            if ($project->cover_image_path) \Illuminate\Support\Facades\Storage::disk('local')->delete($project->cover_image_path);
+            $data['cover_image_path'] = $request->file('cover_image')->store('projects/covers', 'local');
         }
         $before = $project->only(['name', 'status', 'department_id', 'project_manager_id', 'target_completion_date']);
         DB::transaction(function () use ($project, $data, $team, $before, $currentTeam) {
@@ -128,6 +141,7 @@ class ProjectController extends Controller
             'project_manager_id' => ['nullable', Rule::exists('users', 'id')->where('is_active', true)],
             'department_id' => ['nullable', Rule::exists('departments', 'id')->where('is_active', true)],
             'status' => ['required', Rule::in(array_keys(config('projecttrack.project_status_labels', [])))],
+            'is_confidential' => ['nullable', 'boolean'],
             'team_members' => ['nullable', 'array'],
             'team_members.*' => ['integer', 'distinct', Rule::exists('users', 'id')->where('is_active', true)],
             'cover_image' => ['nullable', 'image', 'max:5120'],
@@ -142,6 +156,14 @@ class ProjectController extends Controller
             'statuses' => config('projecttrack.project_status_labels', []),
             'categories' => config('projecttrack.project_categories', []),
         ];
+    }
+
+    private function uniqueSlug(string $name, ?int $ignoreId = null): string
+    {
+        $base = Str::slug($name) ?: 'project';
+        $slug = $base; $suffix = 2;
+        while (Project::withTrashed()->where('slug', $slug)->when($ignoreId, fn ($q) => $q->where('id', '!=', $ignoreId))->exists()) $slug = $base.'-'.$suffix++;
+        return $slug;
     }
 
     private function generateCode(): string

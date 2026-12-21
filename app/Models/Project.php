@@ -16,14 +16,14 @@ class Project extends Model
     public const STATUSES = ['planning', 'active', 'on_hold', 'completed', 'cancelled'];
 
     protected $fillable = [
-        'code', 'reference_number', 'name', 'category', 'description', 'start_date',
+        'code', 'reference_number', 'name', 'slug', 'is_confidential', 'category', 'description', 'start_date',
         'target_completion_date', 'project_manager_id', 'department_id', 'status',
         'cover_image_path', 'created_by', 'progress_percentage',
     ];
 
     protected function casts(): array
     {
-        return ['start_date' => 'date', 'target_completion_date' => 'date', 'progress_percentage' => 'decimal:2'];
+        return ['start_date' => 'date', 'target_completion_date' => 'date', 'progress_percentage' => 'decimal:2', 'is_confidential' => 'boolean'];
     }
 
     public function scopeVisibleTo(\Illuminate\Database\Eloquent\Builder $query, \App\Models\User $user): \Illuminate\Database\Eloquent\Builder
@@ -44,6 +44,7 @@ class Project extends Model
     public function creator(): BelongsTo { return $this->belongsTo(User::class, 'created_by'); }
     public function teamMembers(): BelongsToMany { return $this->belongsToMany(User::class, 'project_team_members')->withPivot('team_role')->withTimestamps(); }
     public function milestones(): HasMany { return $this->hasMany(Milestone::class); }
+    public function updates(): HasMany { return $this->hasMany(Update::class); }
     public function dailyReports(): HasMany { return $this->hasMany(DailyReport::class); }
     public function documents(): HasMany { return $this->hasMany(ProjectDocument::class); }
     public function centralDocuments(): MorphMany { return $this->morphMany(Document::class, 'documentable'); }
