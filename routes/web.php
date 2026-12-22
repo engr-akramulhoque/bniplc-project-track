@@ -115,7 +115,7 @@ Route::middleware([
 
     Route::prefix('projects')->name('projects.')->group(function () {
         Route::get('/', [ProjectController::class, 'index'])->middleware('permission:projects.view')->name('index');
-        Route::get('/create', [ProjectController::class, 'create'])->middleware('permission:projects.create|projects.manage')->name('create');
+        Route::get('/create/new', [ProjectController::class, 'create'])->middleware('permission:projects.create|projects.manage')->name('create');
         Route::post('/', [ProjectController::class, 'store'])->middleware('permission:projects.create|projects.manage')->name('store');
         Route::get('/{project}/manage', [ProjectController::class, 'show'])->middleware('permission:projects.view')->name('show');
         Route::get('/{project}/manage/cover', [ProjectController::class, 'cover'])->middleware('permission:projects.view')->name('cover');

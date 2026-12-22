@@ -161,8 +161,9 @@ class ProjectController extends Controller
     private function uniqueSlug(string $name, ?int $ignoreId = null): string
     {
         $base = Str::slug($name) ?: 'project';
-        $slug = $base; $suffix = 2;
-        while (Project::withTrashed()->where('slug', $slug)->when($ignoreId, fn ($q) => $q->where('id', '!=', $ignoreId))->exists()) $slug = $base.'-'.$suffix++;
+        $slug = $base;
+        $suffix = 2;
+        while (Project::withTrashed()->where('slug', $slug)->when($ignoreId, fn($q) => $q->where('id', '!=', $ignoreId))->exists()) $slug = $base . '-' . $suffix++;
         return $slug;
     }
 
