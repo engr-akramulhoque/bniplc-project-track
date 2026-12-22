@@ -1,193 +1,117 @@
-# BNI ProjectTrack
+<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
 
-BNI PLC Project Monitoring & Reporting System.
+<p align="center">
+<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
+<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
+<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
+<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
+</p>
 
-## Technology foundation
+## About Laravel
 
-- Laravel 13
-- PHP 8.3+
-- Jetstream / Fortify authentication
-- Spatie Laravel Permission
-- Bootstrap 5.3 admin interface
-- MySQL (recommended for local and production environments)
+Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
 
-## Phase 1 setup
+- [Simple, fast routing engine](https://laravel.com/docs/routing).
+- [Powerful dependency injection container](https://laravel.com/docs/container).
+- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
+- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
+- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
+- [Robust background job processing](https://laravel.com/docs/queues).
+- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
 
-1. Install PHP 8.3+, Composer, Node.js and MySQL.
-2. Install PHP dependencies:
+Laravel is accessible, powerful, and provides tools required for large, robust applications.
 
-   ```bash
-   composer install
-   ```
+## Learning Laravel
 
-3. Create the environment file and application key:
+Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
 
-   ```bash
-   cp .env.example .env
-   php artisan key:generate
-   ```
+In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
 
-4. Create a MySQL database named `bni_project_track`, then update `DB_*` values in `.env`.
-5. Run database migrations and seed the Admin role:
+You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
 
-   ```bash
-   php artisan migrate
-   php artisan db:seed
-   ```
+## Agentic Development
 
-6. Create the first administrator:
-
-   ```bash
-   php artisan bni:admin:create
-   ```
-
-   The command prompts for the name, email and password. Use a strong unique password.
-
-7. Start the application:
-
-   ```bash
-   php artisan serve
-   ```
-
-   Open `http://127.0.0.1:8000/login`.
-
-## Authentication notes
-
-- Jetstream and Fortify remain responsible for login, password reset, profile and account security.
-- Public self-registration is disabled. Create administrator accounts with `php artisan bni:admin:create`.
-- The existing Jetstream authentication screens are retained. The authenticated admin dashboard uses Bootstrap 5.3.
-- Email verification is not enabled in this starter configuration. It can be enabled when SMTP is configured.
-
-## Project reporting configuration
-
-`config/project-reporting.php` contains the global reporting URL mode, attachment defaults, progress precision and notification defaults.
-
-```env
-PROJECT_REPORT_SECURE_URL=false
-```
-
-Public mode uses project slugs and is genuinely public. Secure mode will use a revocable bearer-token URL:
-
-```env
-PROJECT_REPORT_SECURE_URL=true
-```
-
-After changing environment configuration, run:
+Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
 
 ```bash
-php artisan config:clear
+composer require laravel/boost --dev
+
+php artisan boost:install
 ```
 
-Do not put confidential documents in the public attachment disk.
+Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
 
-## Frontend assets
+## Contributing
 
-The Bootstrap admin shell currently loads Bootstrap 5.3.3 and Bootstrap Icons from jsDelivr CDN. Jetstream's existing frontend build remains in place for authentication screens. A network connection is required to load the CDN assets.
+Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
 
-## Current phase
+## Code of Conduct
 
-Phase 7 includes the Phase 6 Director reporting portal and automated queued Director email notifications. See `README-PHASE-7.md` and `docs/PHASE-7.md` for SMTP, queue worker, retry and secure-link upgrade instructions.
+In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
 
-## Phase 2: Project management
+## Security Vulnerabilities
 
-After running the Phase 1 setup and migrations, run the new migration:
+If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
 
-```bash
-php artisan migrate
-```
+## License
 
-Open **Admin → Projects** or visit `/admin/projects` after signing in.
+The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
 
-Project fields include:
-- Unique project code, project name and location
-- Project description and lifecycle status
-- One Director name and one Director email per project
-- Start date and expected completion date
-- Automatically generated unique project slug
-- Project-specific Director report URL preview
+## Development phases
 
-Project records use soft deletes so historical records can be retained as later reporting modules are developed.
-
-### Reporting URL mode
-
-- Public mode (`PROJECT_REPORT_SECURE_URL=false`) previews `/project-report/{project-slug}`.
-- Secure mode (`PROJECT_REPORT_SECURE_URL=true`) creates a cryptographically random bearer token. The token is validated by keyed HMAC fingerprint and stored encrypted at rest for authorized report-link reuse. Rotating the link invalidates the previous token.
-- The Director portal is available from Phase 6. Phase 7 notifications include the current Director report URL in the publication email.
-
-After changing the global URL mode, clear cached configuration:
-
-```bash
-php artisan config:clear
-```
+- [Phase 01 — Laravel Foundation & Jetstream Installation](README-PHASE-01.md)
+- [Phase 02 — Spatie Permission & Authorization Foundation](README-PHASE-02.md)
+- [Phase 03 — Employee, Department & User Administration](README-PHASE-03.md)
+- [Phase 04 — Project Management](README-PHASE-04.md)
+- [Phase 05 — Milestone Management](README-PHASE-05.md)
 
 
-## Phase 3: Progress category management
+## Phase 06 — Update Management & Progress Calculation Engine
 
-Run the Phase 3 migration:
-
-```bash
-php artisan migrate
-```
-
-Open a project from **Admin → Projects**, then choose **Categories**.
-
-Categories are created inactive with a weight of `0.00%`. Use the **Weight allocation** section to set category weights and activation states in one operation. The save is accepted only when the combined weight of active categories equals exactly `100.00%`. The system never redistributes weights automatically. Active categories cannot be deleted; deactivate them through allocation before deleting.
-
-See `docs/PHASE-3.md` for implementation details and test coverage.
+See [README-PHASE-06.md](README-PHASE-06.md) for the update workflow, status mapping, calculation rules, permissions, migration, and verification instructions.
 
 
-## Phase 4: Activity management
+## Phase 07 — Daily Progress Reporting
 
-Run the Phase 4 migration:
-
-```bash
-php artisan migrate
-```
-
-Open **Admin → Projects → Categories**, then choose **Activities** beside a category. Activities are created inactive with `0.00%` completion. Set the active activity weights in the category's **Activity weight allocation** section; active activity weights must total exactly `100.00%` within that category. No weights are automatically redistributed.
-
-Edit an activity to update its descriptive details and status only. Official completion percentage is changed exclusively through a submitted and approved project update. The system derives the activity status from approved completion; On Hold can be selected separately and does not reset completion. Category progress and overall project progress are calculated automatically from active weighted records. Active activities must be deactivated before deletion, and a category containing activities cannot be deleted.
-
-See `docs/PHASE-4.md` for calculation rules, routes and implementation details.
+See [README-PHASE-07.md](README-PHASE-07.md) for daily report CRUD, project/milestone/update association, photographs and supporting documents, report history, filters, CSV export, permissions, and verification instructions.
 
 
-## Phase 7: Director email notifications
+## Phase 08 — Document Management
 
-When an update is published, BNI ProjectTrack records a unique notification outbox row and queues an email to the project's Director. The email contains project and update information plus the Director report URL. Mail delivery is isolated from the publication transaction.
-
-Configure SMTP and start a supervised database queue worker before production use. Failed or pending notifications can be retried from the Project Updates list or with `php artisan project-notifications:retry`. See `docs/PHASE-7.md` for the complete setup and operational instructions.
+See [README-PHASE-08.md](README-PHASE-08.md) for the centralized private document registry, supported record attachments, metadata, secure previews/downloads, version history, activity tracking, migration/backfill notes, permissions, and verification instructions.
 
 
-## Phase 9 — Testing, Security and Quality Assurance
-
-See [README-PHASE-9.md](README-PHASE-9.md) and [docs/PHASE-9.md](docs/PHASE-9.md) for the test coverage, seed accounts, setup commands and production security checklist.
-
-Run the complete automated suite with `php artisan test` after installing Composer dependencies.
-
-## Central project welcome page
-
-The public root page (`/`) is the responsive BNI PLC Project Welcome & Overview page. It displays project statistics, progress charts, project cards, milestones, category progress and published updates. Public Director Details / Archive links are shown when public-slug reporting is enabled. The authenticated administration dashboard remains at `/dashboard`. See `docs/PROJECT-WELCOME-PAGE.md` for public/secure link behavior.
+## Phase 09 — Director Feedback & Review
+See `README-PHASE-09.md` for the feedback workflow, permissions, notifications and deployment instructions.
 
 
-## Hybrid milestone workflow (December 2026)
+## Phase 10 — Deadline & Extension Management
 
-Milestones support two types:
-
-- **Activity-linked:** select an active activity in the same project. Milestone completion and status are derived from that activity's official approved progress; no milestone-specific approval or manual completion field is used.
-- **Standalone:** create a milestone without an activity. Add progress updates from its details page; draft and pending updates do not change completion. Only approved updates set the official completion. Evidence files are stored on the private `local` disk and downloaded through authenticated routes.
-
-The migration `2026_12_08_000001_add_hybrid_milestone_workflow.php` adds the type/activity relationship and standalone milestone update/evidence tables without deleting existing milestone rows. Run `php artisan migrate` during deployment. Published/approved milestone updates cannot be edited or deleted; draft and rejected records can be edited or deleted.
-
-## Administrator quick guide
-
-1. Create a project from **Projects** and set its lifecycle dates/status.
-2. Open a project, create its categories, then configure active category weights to total exactly 100%.
-3. Create activities inside each category and configure active activity weights to total exactly 100% per category. Activity completion is changed only by a progress update.
-4. Create a project update, attach evidence if needed, submit it, then have an authorized reviewer approve or reject it. Approval applies activity progress once and records history.
-5. Create milestones as either activity-linked or standalone. Standalone milestone progress follows its own draft → pending → approved/rejected workflow.
-6. Use the project overview and dashboard to monitor weighted progress. Public Director pages show published project updates and approved progress only.
+See [README-PHASE-10.md](README-PHASE-10.md) for extension requests, approval/rejection history, completion tracking, overdue detection and scheduled deadline reminders.
 
 
-## December 2026 implementation and QA notes
+## Phase 11 — Email & Notification System
 
-See [docs/IMPLEMENTATION-DEC-2026.md](docs/IMPLEMENTATION-DEC-2026.md) for the hybrid milestone architecture, permission and user administration changes, migration notes, deployment commands and known gaps. See [TESTING-REPORT.md](TESTING-REPORT.md) for the exact tests that were and were not executable in the packaging environment.
+See [README-PHASE-11.md](README-PHASE-11.md) for SMTP environment setup, queued delivery, notification routing, email logs, and retry operations. Configure real SMTP credentials and run a persistent Laravel queue worker in production.
+
+## Phase 12 — Reports & Analytics
+
+See `README-PHASE-12.md` for the reporting workspace, ten report types, filtering, authorization scope, PDF/Excel/CSV export and print functionality.
+
+
+## Phase 13 — Dashboard & Administration Improvements
+
+See [README-PHASE-13.md](README-PHASE-13.md) for the management dashboard, scoped project metrics, progress charts, deadline and workflow widgets, activity feed, filters, and permission-aware rendering.
+
+## Phase 14 — Audit Trail & Activity Logging
+
+See [README-PHASE-14.md](README-PHASE-14.md) for the central audit schema, event coverage, sensitive-value redaction, audit access permissions, search, CSV export and deployment checks.
+
+## Phase 15 — Admin Settings, Configuration & Security
+
+See [README-PHASE-15.md](README-PHASE-15.md) for the configurable administration workspace, workflow and status configuration, SMTP/email settings, document policy, password/session security, role permissions, audit retention, protected database/document backups, and production deployment/security verification checklist.
+
+
+## Phase 16 — Public Project Portal and Final Completion
+
+See [README-PHASE-16.md](README-PHASE-16.md) for the public portal, publication safeguards, Role & Permission administration, migration and verification notes.

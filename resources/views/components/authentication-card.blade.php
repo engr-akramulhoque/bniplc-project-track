@@ -1,9 +1,4 @@
-<div class="min-h-screen flex flex-col sm:justify-center items-center pt-6 sm:pt-0 bg-gray-100">
-    <div>
-        {{ $logo }}
-    </div>
-
-    <div class="w-full sm:max-w-md mt-6 px-6 py-4 bg-white shadow-md overflow-hidden sm:rounded-lg">
-        {{ $slot }}
-    </div>
+<div class="auth-card">
+    <div class="auth-card-heading"><div class="auth-icon"><i class="bi bi-shield-lock"></i></div><div><h1>Welcome back</h1><p>Sign in to your BNI PLC workspace</p></div></div>
+    {{ $slot }}
 </div>
