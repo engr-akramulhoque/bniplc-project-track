@@ -8,16 +8,19 @@
 @section('content')
     @php
         $heroSlides = $projects->filter(fn($project) => filled($project->cover_image_path))->take(5);
+
         if ($heroSlides->isEmpty()) {
             $heroSlides = $projects->take(5);
         }
 
-        // Configure these in the controller when needed. A null YouTube ID enables the project-image slider.
+        // Set $heroVideoUrl or $heroYoutubeId in the controller when a video is required.
+        // Leave both null to use the project-image slider.
         $heroVideoUrl = $heroVideoUrl ?? null;
-        $heroYoutubeId = $heroYoutubeId ?? 'ekXYAtO2A_U';
+        $heroYoutubeId = $heroYoutubeId ?? null;
+
         $featureProject = $heroSlides->first();
         $featureProgress = $featureProject ? min(100, max(0, (float) $featureProject->progress_percentage)) : 0;
-        $hasHeroMedia = filled($heroVideoUrl) || filled($heroYoutubeId) || $heroSlides->isNotEmpty();
+
         $totalProjects = (int) ($stats['total'] ?? 0);
         $ongoingProjects = (int) ($stats['ongoing'] ?? 0);
         $completedProjects = (int) ($stats['completed'] ?? 0);
@@ -25,1387 +28,1330 @@
     @endphp
 
     <style>
-        .hero {
-            position: relative;
-            overflow: hidden;
-            padding: clamp(24px, 3vw, 38px) 0;
-            background: #fff
+        /* Home page styles use the shared public layout design tokens. */
+        .home-page {
+            --home-blue: var(--brand-blue, #1769aa);
+            --home-navy: var(--brand-navy, #102b46);
+            --home-orange: var(--brand-orange, #ef6b3d);
+            --home-soft: var(--surface-soft, #f5f8fb);
+            --home-line: var(--line, #e5ebf1);
+            color: var(--ink, #142536);
         }
 
-        .hero:before {
-            position: absolute;
-            top: -390px;
-            left: 50%;
-            width: 850px;
-            height: 850px;
-            transform: translateX(-50%);
-            border-radius: 50%;
-            background: radial-gradient(circle, rgba(243, 107, 63, .075), transparent 65%);
-            content: "";
-            pointer-events: none
+        .home-page section[id] {
+            scroll-margin-top: 104px;
         }
 
-        .hero-wrap {
-            position: relative;
-            z-index: 1
-        }
-
-        .hero-top {
-            display: grid;
-            grid-template-columns: minmax(0, 1.15fr) minmax(260px, .85fr);
-            align-items: end;
-            gap: 40px;
-            margin-bottom: 34px
-        }
-
-        .hero-title {
-            max-width: 760px;
-            margin: 14px 0 16px;
-            color: var(--ink);
-            font: 800 clamp(38px, 5.5vw, 68px)/1.04 var(--font-heading);
-            letter-spacing: -2.7px
-        }
-
-        .hero-title em {
-            background: linear-gradient(135deg, var(--accent), var(--accent-light));
-            background-clip: text;
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            font-style: normal
-        }
-
-        .hero-copy {
-            max-width: 570px;
-            margin: 0 0 24px;
-            color: var(--muted);
-            font-size: 14px;
-            line-height: 1.9
-        }
-
-        .hero-actions {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 10px
-        }
-
-        .hero-chip-col {
-            display: flex;
-            align-items: flex-end;
-            flex-direction: column;
-            gap: 9px
-        }
-
-        .hero-chip {
-            display: inline-flex;
-            align-items: center;
-            gap: 9px;
-            padding: 10px 14px;
-            border: 1px solid var(--line);
-            border-radius: 100px;
-            background: #fff;
-            box-shadow: var(--shadow-sm);
-            color: var(--ink-soft);
-            font-size: 11px;
-            font-weight: 700
-        }
-
-        .hero-chip i {
-            color: var(--accent);
-            font-size: 14px
-        }
-
-        .hero-stage {
+        .home-hero {
             position: relative;
             isolation: isolate;
             overflow: hidden;
-            width: 100%;
-            aspect-ratio: 16/7.6;
-            max-height: 570px;
-            border-radius: var(--radius-xl);
-            background: #17212a;
-            box-shadow: var(--shadow-lg)
+            padding: clamp(38px, 5vw, 70px) 0 clamp(34px, 4vw, 54px);
+            background:
+                radial-gradient(ellipse at 78% 8%, rgba(23, 105, 170, .09), transparent 34%),
+                radial-gradient(ellipse at 5% 5%, rgba(239, 107, 61, .09), transparent 30%),
+                #fff;
         }
 
-        .hero-stage-media {
+        .home-hero::after {
+            position: absolute;
+            z-index: -1;
+            right: -140px;
+            bottom: -240px;
+            width: 520px;
+            height: 520px;
+            border: 1px solid rgba(23, 105, 170, .08);
+            border-radius: 50%;
+            box-shadow: 0 0 0 55px rgba(23, 105, 170, .025), 0 0 0 110px rgba(23, 105, 170, .018);
+            content: "";
+            pointer-events: none;
+        }
+
+        .home-hero-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1.05fr) minmax(300px, .95fr);
+            align-items: center;
+            gap: clamp(30px, 5vw, 72px);
+        }
+
+        .home-hero-copy {
+            min-width: 0;
+        }
+
+        .home-eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            padding: 8px 12px;
+            border: 1px solid rgba(23, 105, 170, .13);
+            border-radius: 100px;
+            background: rgba(255, 255, 255, .8);
+            color: var(--home-blue);
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: .11em;
+            text-transform: uppercase;
+        }
+
+        .home-eyebrow i {
+            color: var(--home-orange);
+            font-size: 13px;
+        }
+
+        .home-hero-title {
+            max-width: 720px;
+            margin: 22px 0 18px;
+            color: var(--home-navy);
+            font: 800 clamp(2.55rem, 5.2vw, 4.65rem)/1.04 var(--font-heading, "Manrope", sans-serif);
+            letter-spacing: -.065em;
+            text-wrap: balance;
+        }
+
+        .home-hero-title em {
+            color: var(--home-orange);
+            font-style: normal;
+        }
+
+        .home-hero-description {
+            max-width: 590px;
+            margin: 0;
+            color: var(--muted, #68798a);
+            font-size: clamp(.95rem, 1.15vw, 1.06rem);
+            line-height: 1.9;
+        }
+
+        .home-hero-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 11px;
+            margin-top: 27px;
+        }
+
+        .home-trust-points {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px 18px;
+            margin-top: 25px;
+        }
+
+        .home-trust-point {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--muted, #68798a);
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .home-trust-point i {
+            color: var(--success, #15966b);
+            font-size: 14px;
+        }
+
+        .home-media-card {
+            position: relative;
+            min-width: 0;
+            aspect-ratio: 5 / 4;
+            overflow: hidden;
+            border: 7px solid #fff;
+            border-radius: clamp(20px, 2.4vw, 32px);
+            background: #172b3d;
+            box-shadow: var(--shadow-lg, 0 24px 70px rgba(16, 43, 70, .14));
+        }
+
+        .home-media,
+        .home-media-slider,
+        .home-media-slide,
+        .home-media-video,
+        .home-media-youtube {
             position: absolute;
             inset: 0;
-            z-index: 0;
             width: 100%;
             height: 100%;
-            overflow: hidden
         }
 
-        .hero-stage-media>.hero-youtube,
-        .hero-stage-media>.hero-slider,
-        .hero-stage-media>.hero-video {
-            position: absolute;
-            inset: 0;
-            width: 100%;
-            height: 100%
+        .home-media-slide {
+            opacity: 0;
+            transition: opacity .7s ease;
         }
 
-        .hero-video,
-        .hero-slide img {
+        .home-media-slide.is-active {
+            opacity: 1;
+        }
+
+        .home-media-slide img,
+        .home-media-video {
             display: block;
             width: 100%;
             height: 100%;
             object-fit: cover;
-            object-position: center
+            object-position: center;
         }
 
-        .hero-youtube {
-            position: absolute;
-            inset: 0;
-            width: 100%;
-            height: 100%;
+        .home-media-youtube {
             overflow: hidden;
             pointer-events: none;
-            background: #17212a
         }
 
-        .hero-youtube iframe {
+        .home-media-youtube iframe {
             position: absolute;
             top: 50%;
             left: 50%;
-            display: block;
             width: 100%;
             height: 100%;
-            min-width: 0;
-            min-height: 0;
             max-width: none;
-            max-height: none;
-            transform: translate3d(-50%, -50%, 0);
             border: 0;
-            pointer-events: none
+            transform: translate(-50%, -50%);
+            pointer-events: none;
         }
 
-        .hero-slider,
-        .hero-slide {
-            position: absolute;
-            inset: 0
-        }
-
-        .hero-slide {
-            opacity: 0;
-            transition: opacity .9s ease
-        }
-
-        .hero-slide.active {
-            opacity: 1
-        }
-
-        .hero-slide img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover
-        }
-
-        .hero-stage-overlay {
+        .home-media-shade {
             position: absolute;
             inset: 0;
             z-index: 1;
-            background: linear-gradient(180deg, rgba(10, 16, 22, .04) 20%, rgba(10, 16, 22, .72) 100%);
-            pointer-events: none
+            background: linear-gradient(180deg, rgba(8, 20, 32, .02) 25%, rgba(8, 20, 32, .58) 100%);
+            pointer-events: none;
         }
 
-        .hero-play-badge,
-        .hero-dots {
+        .home-media-label {
             position: absolute;
-            z-index: 3;
-            top: 20px;
-            display: flex;
+            z-index: 2;
+            top: 18px;
+            left: 18px;
+            display: inline-flex;
             align-items: center;
             gap: 8px;
-            padding: 8px 12px;
+            padding: 9px 12px;
+            border: 1px solid rgba(255, 255, 255, .35);
             border-radius: 100px;
-            background: rgba(255, 255, 255, .93);
-            backdrop-filter: blur(12px);
-            box-shadow: var(--shadow-sm);
-            color: var(--ink);
+            background: rgba(255, 255, 255, .92);
+            color: var(--home-navy);
             font-size: 9px;
             font-weight: 800;
-            letter-spacing: 1px;
-            text-transform: uppercase
+            letter-spacing: .08em;
+            text-transform: uppercase;
+            backdrop-filter: blur(12px);
         }
 
-        .hero-play-badge {
-            left: 20px
-        }
-
-        .hero-play-badge .live {
+        .home-media-label::before {
             width: 7px;
             height: 7px;
             border-radius: 50%;
-            background: var(--success)
+            background: var(--success, #15966b);
+            content: "";
         }
 
-        .hero-dots {
-            right: 20px;
-            gap: 6px
+        .home-media-dots {
+            position: absolute;
+            z-index: 3;
+            top: 20px;
+            right: 18px;
+            display: flex;
+            gap: 6px;
+            padding: 8px 10px;
+            border-radius: 100px;
+            background: rgba(255, 255, 255, .9);
         }
 
-        .hero-dots button {
+        .home-media-dots button {
             width: 7px;
             height: 7px;
             padding: 0;
             border: 0;
-            border-radius: 20px;
-            background: #aeb5bd;
+            border-radius: 100px;
+            background: #a8b3bf;
             cursor: pointer;
-            transition: width .2s, background .2s
+            transition: width .2s ease, background .2s ease;
         }
 
-        .hero-dots button.active {
+        .home-media-dots button[aria-pressed="true"] {
             width: 20px;
-            background: var(--accent)
+            background: var(--home-blue);
         }
 
-        .hero-feature {
+        .home-featured-project {
             position: absolute;
             z-index: 2;
-            right: 26px;
-            bottom: 26px;
-            left: 26px;
+            right: 18px;
+            bottom: 18px;
+            left: 18px;
             display: flex;
             align-items: center;
-            gap: 14px;
-            width: min(628px, calc(100% - 52px));
-            max-width: 628px;
-            padding: 14px;
-            border: 1px solid rgba(255, 255, 255, .5);
-            border-radius: 18px;
-            background: rgba(255, 255, 255, .95);
+            gap: 12px;
+            min-width: 0;
+            padding: 13px;
+            border: 1px solid rgba(255, 255, 255, .55);
+            border-radius: 17px;
+            background: rgba(255, 255, 255, .96);
+            box-shadow: 0 12px 32px rgba(7, 20, 34, .18);
             backdrop-filter: blur(16px);
-            box-shadow: var(--shadow-md)
         }
 
-        .hero-feature-thumb {
-            width: 76px;
-            height: 60px;
-            flex: 0 0 auto;
+        .home-featured-thumb {
+            width: 58px;
+            height: 54px;
+            flex: 0 0 58px;
             overflow: hidden;
             border-radius: 11px;
-            background: var(--bg-muted)
+            background: var(--home-soft);
         }
 
-        .hero-feature-thumb img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover
-        }
-
-        .hero-feature-info {
-            flex: 1;
-            min-width: 0
-        }
-
-        .hero-feature-meta {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            margin-bottom: 4px
-        }
-
-        .hero-feature-meta .code {
-            padding: 3px 7px;
-            border-radius: 30px;
-            background: var(--ink);
-            color: #fff;
-            font-size: 8px;
-            font-weight: 800;
-            letter-spacing: .8px
-        }
-
-        .hero-feature-meta .status {
-            color: var(--accent);
-            font-size: 8px;
-            font-weight: 800;
-            letter-spacing: .8px;
-            text-transform: uppercase
-        }
-
-        .hero-feature-name {
-            overflow: hidden;
-            margin: 0;
-            color: var(--ink);
-            font: 700 13px/1.4 var(--font-heading);
-            text-overflow: ellipsis;
-            white-space: nowrap
-        }
-
-        .hero-feature-progress {
-            display: flex;
-            align-items: center;
-            gap: 9px;
-            margin-top: 7px
-        }
-
-        .hero-feature-track,
-        .project-track {
-            height: 5px;
-            overflow: hidden;
-            border-radius: 20px;
-            background: var(--bg-muted)
-        }
-
-        .hero-feature-track {
-            flex: 1
-        }
-
-        .hero-feature-track span,
-        .project-track span {
-            display: block;
-            height: 100%;
-            border-radius: inherit;
-            background: linear-gradient(90deg, var(--accent), var(--accent-light))
-        }
-
-        .hero-feature-pct {
-            color: var(--ink);
-            font: 800 11px var(--font-heading)
-        }
-
-        .hero-feature-link {
-            display: grid;
-            width: 38px;
-            height: 38px;
-            flex: 0 0 auto;
-            place-items: center;
-            border-radius: 50%;
-            background: var(--ink);
-            color: #fff;
-            transition: background .2s, transform .2s
-        }
-
-        .hero-feature-link:hover {
-            transform: translate(2px, -2px);
-            background: var(--accent);
-            color: #fff
-        }
-
-        .stats-band {
-            padding: 38px 0 0;
-            background: #fff
-        }
-
-        .stats-grid {
-            display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: 13px
-        }
-
-        .stat-tile {
-            padding: 20px;
-            border: 1px solid var(--line);
-            border-radius: var(--radius);
-            background: var(--bg-soft);
-            transition: transform .2s, border-color .2s, box-shadow .2s
-        }
-
-        .stat-tile:hover {
-            transform: translateY(-3px);
-            border-color: rgba(243, 107, 63, .35);
-            background: #fff;
-            box-shadow: var(--shadow-md)
-        }
-
-        .stat-ico {
-            display: grid;
-            width: 34px;
-            height: 34px;
-            margin-bottom: 13px;
-            place-items: center;
-            border-radius: 10px;
-            background: var(--accent-soft);
-            color: var(--accent);
-            font-size: 15px
-        }
-
-        .stat-num {
-            display: block;
-            margin-bottom: 7px;
-            color: var(--ink);
-            font: 800 clamp(24px, 2.5vw, 32px)/1 var(--font-heading);
-            letter-spacing: -1px
-        }
-
-        .stat-num .unit {
-            margin-left: 2px;
-            color: var(--accent);
-            font-size: 15px
-        }
-
-        .stat-label {
-            display: block;
-            color: var(--ink);
-            font-size: 10px;
-            font-weight: 800;
-            letter-spacing: .06em;
-            text-transform: uppercase
-        }
-
-        .stat-note {
-            display: block;
-            margin-top: 4px;
-            color: var(--muted);
-            font-size: 10px
-        }
-
-        .overview-card {
-            height: 100%;
-            padding: 24px;
-            border: 1px solid var(--line);
-            border-radius: var(--radius);
-            background: #fff;
-            box-shadow: var(--shadow-sm)
-        }
-
-        .card-eyebrow {
-            display: inline-flex;
-            align-items: center;
-            gap: 7px;
-            margin-bottom: 9px;
-            padding: 5px 9px;
-            border-radius: 30px;
-            background: var(--accent-soft);
-            color: var(--accent);
-            font-size: 8px;
-            font-weight: 800;
-            letter-spacing: 1px;
-            text-transform: uppercase
-        }
-
-        .overview-card h3 {
-            margin: 0;
-            color: var(--ink);
-            font: 800 18px var(--font-heading)
-        }
-
-        .overview-card .sub {
-            margin-top: 4px;
-            color: var(--muted);
-            font-size: 11px
-        }
-
-        .chart-wrap {
-            position: relative;
-            height: 300px;
-            margin-top: 16px
-        }
-
-        .project-grid {
-            display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 18px
-        }
-
-        .project-card {
-            display: flex;
-            overflow: hidden;
-            flex-direction: column;
-            border: 1px solid var(--line);
-            border-radius: var(--radius-lg);
-            background: #fff;
-            box-shadow: var(--shadow-sm);
-            transition: transform .3s var(--ease), box-shadow .3s, border-color .3s
-        }
-
-        .project-card:hover {
-            transform: translateY(-5px);
-            border-color: rgba(243, 107, 63, .32);
-            box-shadow: var(--shadow-md)
-        }
-
-        .project-cover {
-            position: relative;
-            overflow: hidden;
-            aspect-ratio: 16/10;
-            background: var(--bg-muted)
-        }
-
-        .project-cover img {
+        .home-featured-thumb img {
             width: 100%;
             height: 100%;
             object-fit: cover;
-            transition: transform .6s var(--ease)
         }
 
-        .project-card:hover .project-cover img {
-            transform: scale(1.05)
+        .home-featured-info {
+            flex: 1;
+            min-width: 0;
         }
 
-        .project-cover-empty {
+        .home-featured-meta {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 7px;
+            margin-bottom: 4px;
+        }
+
+        .home-featured-code {
+            padding: 3px 7px;
+            border-radius: 5px;
+            background: var(--home-navy);
+            color: #fff;
+            font-size: 8px;
+            font-weight: 800;
+            letter-spacing: .06em;
+        }
+
+        .home-featured-status {
+            color: var(--home-blue);
+            font-size: 8px;
+            font-weight: 800;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+        }
+
+        .home-featured-name {
+            overflow: hidden;
+            margin: 0;
+            color: var(--home-navy);
+            font: 800 12px/1.4 var(--font-heading, sans-serif);
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .home-featured-progress {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 7px;
+        }
+
+        .home-progress-track {
+            height: 5px;
+            flex: 1;
+            overflow: hidden;
+            border-radius: 20px;
+            background: #e8edf2;
+        }
+
+        .home-progress-track span {
+            display: block;
+            height: 100%;
+            border-radius: inherit;
+            background: linear-gradient(90deg, var(--home-blue), var(--home-orange));
+        }
+
+        .home-featured-percent {
+            color: var(--home-navy);
+            font-size: 10px;
+            font-weight: 800;
+        }
+
+        .home-featured-link {
+            display: grid;
+            width: 36px;
+            height: 36px;
+            flex: 0 0 36px;
+            place-items: center;
+            border-radius: 50%;
+            background: var(--home-navy);
+            color: #fff;
+            transition: transform .2s ease, background .2s ease;
+        }
+
+        .home-featured-link:hover {
+            transform: translate(2px, -2px);
+            background: var(--home-blue);
+            color: #fff;
+        }
+
+        .home-media-placeholder {
+            position: absolute;
+            inset: 0;
+            display: grid;
+            place-content: center;
+            justify-items: center;
+            gap: 8px;
+            color: rgba(255, 255, 255, .8);
+            text-align: center;
+        }
+
+        .home-media-placeholder i {
+            font-size: 42px;
+        }
+
+        .home-stats {
+            padding: 8px 0 clamp(54px, 7vw, 88px);
+            background: #fff;
+        }
+
+        .home-stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 13px;
+        }
+
+        .home-stat {
+            min-width: 0;
+            padding: 21px;
+            border: 1px solid var(--home-line);
+            border-radius: var(--radius, 18px);
+            background: #fff;
+            box-shadow: var(--shadow-sm, 0 4px 16px rgba(16, 43, 70, .05));
+            transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+        }
+
+        .home-stat:hover {
+            transform: translateY(-4px);
+            border-color: rgba(23, 105, 170, .25);
+            box-shadow: var(--shadow-md);
+        }
+
+        .home-stat-icon {
+            display: grid;
+            width: 38px;
+            height: 38px;
+            margin-bottom: 17px;
+            place-items: center;
+            border-radius: 12px;
+            background: #eaf3fb;
+            color: var(--home-blue);
+            font-size: 17px;
+        }
+
+        .home-stat-number {
+            display: block;
+            color: var(--home-navy);
+            font: 800 clamp(1.65rem, 2.5vw, 2.2rem)/1.1 var(--font-heading, sans-serif);
+            letter-spacing: -.05em;
+        }
+
+        .home-stat-number small {
+            color: var(--home-orange);
+            font-size: .58em;
+        }
+
+        .home-stat-label {
+            display: block;
+            margin-top: 7px;
+            color: var(--ink-soft, #34485b);
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+        }
+
+        .home-stat-note {
+            display: block;
+            margin-top: 4px;
+            color: var(--muted);
+            font-size: 10px;
+        }
+
+        .home-overview-card {
+            height: 100%;
+            min-width: 0;
+            padding: clamp(17px, 2vw, 25px);
+            border: 1px solid var(--home-line);
+            border-radius: var(--radius, 18px);
+            background: #fff;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .home-card-eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            margin-bottom: 10px;
+            padding: 6px 9px;
+            border-radius: 100px;
+            background: #eaf3fb;
+            color: var(--home-blue);
+            font-size: 8px;
+            font-weight: 800;
+            letter-spacing: .09em;
+            text-transform: uppercase;
+        }
+
+        .home-overview-card h3 {
+            margin: 0;
+            color: var(--home-navy);
+            font: 800 17px/1.4 var(--font-heading, sans-serif);
+        }
+
+        .home-overview-card .home-sub {
+            margin: 5px 0 0;
+            color: var(--muted);
+            font-size: 11px;
+        }
+
+        .home-chart-wrap {
+            position: relative;
+            width: 100%;
+            height: 310px;
+            margin-top: 17px;
+        }
+
+        .home-project-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 18px;
+        }
+
+        .home-project-card {
+            display: flex;
+            min-width: 0;
+            overflow: hidden;
+            flex-direction: column;
+            border: 1px solid var(--home-line);
+            border-radius: var(--radius-lg, 26px);
+            background: #fff;
+            color: inherit;
+            box-shadow: var(--shadow-sm);
+            transition: transform .28s ease, box-shadow .28s ease, border-color .28s ease;
+        }
+
+        .home-project-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(23, 105, 170, .25);
+            color: inherit;
+            box-shadow: var(--shadow-md);
+        }
+
+        .home-project-cover {
+            position: relative;
+            overflow: hidden;
+            aspect-ratio: 16 / 10;
+            background: #edf2f7;
+        }
+
+        .home-project-cover img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform .5s ease;
+        }
+
+        .home-project-card:hover .home-project-cover img {
+            transform: scale(1.045);
+        }
+
+        .home-project-placeholder {
             display: grid;
             width: 100%;
             height: 100%;
             place-items: center;
-            color: var(--muted-light);
-            font-size: 32px
+            color: #91a0ae;
+            font-size: 34px;
         }
 
-        .project-code,
-        .project-status {
+        .home-project-code,
+        .home-project-status {
             position: absolute;
             top: 12px;
+            max-width: calc(50% - 18px);
+            overflow: hidden;
             padding: 6px 9px;
-            border-radius: 30px;
+            border-radius: 100px;
             font-size: 8px;
             font-weight: 800;
-            letter-spacing: .8px;
-            text-transform: uppercase
+            letter-spacing: .05em;
+            text-overflow: ellipsis;
+            text-transform: uppercase;
+            white-space: nowrap;
         }
 
-        .project-code {
+        .home-project-code {
             left: 12px;
-            background: rgba(255, 255, 255, .94);
-            color: var(--ink)
+            background: rgba(255, 255, 255, .95);
+            color: var(--home-navy);
         }
 
-        .project-status {
+        .home-project-status {
             right: 12px;
-            background: var(--accent);
-            color: #fff
+            background: var(--home-blue);
+            color: #fff;
         }
 
-        .project-body {
+        .home-project-body {
             display: flex;
             flex: 1;
             flex-direction: column;
-            padding: 18px 20px 20px
+            padding: 19px;
         }
 
-        .project-name {
-            margin: 0 0 16px;
-            color: var(--ink);
-            font: 700 15px/1.45 var(--font-heading)
+        .home-project-name {
+            margin: 0 0 19px;
+            color: var(--home-navy);
+            font: 800 14px/1.55 var(--font-heading, sans-serif);
+            overflow-wrap: anywhere;
         }
 
-        .project-progress {
-            margin-top: auto
+        .home-project-progress {
+            margin-top: auto;
         }
 
-        .project-progress-top {
+        .home-project-progress-top {
             display: flex;
-            align-items: baseline;
+            align-items: center;
             justify-content: space-between;
-            margin-bottom: 8px
+            gap: 10px;
+            margin-bottom: 8px;
         }
 
-        .project-progress-top .lbl {
+        .home-project-progress-top span:first-child {
             color: var(--muted);
             font-size: 9px;
             font-weight: 800;
-            letter-spacing: .8px;
-            text-transform: uppercase
+            letter-spacing: .08em;
+            text-transform: uppercase;
         }
 
-        .project-progress-top .val {
-            color: var(--ink);
-            font: 800 15px var(--font-heading)
+        .home-project-progress-top span:last-child {
+            color: var(--home-navy);
+            font-size: 13px;
+            font-weight: 800;
         }
 
-        .project-track {
-            height: 6px
+        .home-project-track {
+            height: 6px;
+            overflow: hidden;
+            border-radius: 20px;
+            background: #e9eef3;
         }
 
-        .journal-grid {
+        .home-project-track span {
+            display: block;
+            height: 100%;
+            border-radius: inherit;
+            background: linear-gradient(90deg, var(--home-blue), var(--home-orange));
+        }
+
+        .home-journal-grid {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 14px
+            gap: 13px;
         }
 
-        .journal-card {
+        .home-journal-card {
             display: flex;
             align-items: flex-start;
-            gap: 14px;
-            padding: 18px;
-            border: 1px solid rgba(255, 255, 255, .1);
-            border-radius: var(--radius);
-            background: rgba(255, 255, 255, .035);
-            transition: background .2s, border-color .2s, transform .2s
+            gap: 13px;
+            min-width: 0;
+            padding: 17px;
+            border: 1px solid rgba(255, 255, 255, .12);
+            border-radius: var(--radius, 18px);
+            background: rgba(255, 255, 255, .045);
+            color: #fff;
+            transition: transform .2s ease, border-color .2s ease, background .2s ease;
         }
 
-        .journal-card:hover {
-            transform: translateY(-2px);
-            border-color: rgba(243, 107, 63, .5);
-            background: rgba(255, 255, 255, .07)
+        .home-journal-card:hover {
+            transform: translateY(-3px);
+            border-color: rgba(239, 107, 61, .5);
+            background: rgba(255, 255, 255, .08);
+            color: #fff;
         }
 
-        .journal-date {
-            min-width: 52px;
-            padding: 9px 6px;
+        .home-journal-date {
+            min-width: 51px;
+            padding: 9px 5px;
             border-radius: 12px;
-            background: rgba(243, 107, 63, .15);
-            text-align: center
+            background: rgba(239, 107, 61, .15);
+            text-align: center;
         }
 
-        .journal-date .day {
+        .home-journal-day {
             display: block;
-            color: var(--accent-light);
-            font: 800 20px/1 var(--font-heading)
+            color: #ffad8f;
+            font: 800 20px/1 var(--font-heading, sans-serif);
         }
 
-        .journal-date .month {
+        .home-journal-month {
             display: block;
-            margin-top: 4px;
-            color: #aab3c0;
+            margin-top: 5px;
+            color: #b9c8d6;
             font-size: 8px;
             font-weight: 800;
-            letter-spacing: 1px;
-            text-transform: uppercase
+            letter-spacing: .08em;
+            text-transform: uppercase;
         }
 
-        .journal-body {
+        .home-journal-body {
             flex: 1;
-            min-width: 0
+            min-width: 0;
         }
 
-        .journal-title {
+        .home-journal-title {
             margin: 1px 0 7px;
             color: #fff;
-            font: 700 13px/1.5 var(--font-heading)
+            font: 800 12px/1.55 var(--font-heading, sans-serif);
+            overflow-wrap: anywhere;
         }
 
-        .journal-meta {
-            color: #aab3c0;
+        .home-journal-meta {
+            color: #b9c8d6;
             font-size: 10px;
-            line-height: 1.7
+            line-height: 1.7;
         }
 
-        .journal-meta strong {
-            color: #e5e9ef
+        .home-journal-meta strong {
+            color: #fff;
         }
 
-        .journal-arrow {
-            color: #7f8996;
-            transition: color .2s, transform .2s
+        .home-journal-arrow {
+            flex: 0 0 auto;
+            color: #a9b9c8;
+            transition: transform .2s ease, color .2s ease;
         }
 
-        .journal-card:hover .journal-arrow {
+        .home-journal-card:hover .home-journal-arrow {
             transform: translate(2px, -2px);
-            color: var(--accent-light)
+            color: #ffad8f;
         }
 
-        .about-block {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            align-items: center;
-            gap: 55px
-        }
-
-        .about-block h2 {
-            margin: 14px 0 18px;
-            color: var(--ink);
-            font: 800 clamp(30px, 3.7vw, 46px)/1.12 var(--font-heading);
-            letter-spacing: -1.4px
-        }
-
-        .about-block h2 em {
-            color: var(--accent);
-            font-style: normal
-        }
-
-        .about-block p {
-            margin: 0 0 15px;
+        .home-empty {
+            grid-column: 1 / -1;
+            padding: 32px 20px;
+            border: 1px dashed #cbd6e0;
+            border-radius: var(--radius, 18px);
+            background: var(--surface-soft, #f5f8fb);
             color: var(--muted);
             font-size: 13px;
-            line-height: 1.9
+            text-align: center;
         }
 
-        .about-metrics {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 13px
-        }
-
-        .about-metric {
-            padding: 21px;
-            border: 1px solid var(--line);
-            border-radius: var(--radius);
-            background: #fff;
-            box-shadow: var(--shadow-sm)
-        }
-
-        .about-metric .number {
-            display: block;
-            margin-bottom: 7px;
-            color: var(--accent);
-            font: 800 32px/1 var(--font-heading);
-            letter-spacing: -1px
-        }
-
-        .about-metric .label {
-            color: var(--muted);
-            font-size: 9px;
-            font-weight: 800;
-            letter-spacing: 1px;
-            text-transform: uppercase
-        }
-
-        @media(max-width:991.98px) {
-            .hero-top {
-                grid-template-columns: 1fr;
-                gap: 20px
+        @media (max-width: 991.98px) {
+            .home-hero-grid {
+                grid-template-columns: minmax(0, 1fr);
+                gap: 30px;
             }
 
-            .hero-chip-col {
-                align-items: flex-start;
-                flex-direction: row;
-                flex-wrap: wrap
+            .home-hero-copy {
+                max-width: 760px;
             }
 
-            .hero-stage {
-                aspect-ratio: 16/9
+            .home-media-card {
+                width: min(100%, 760px);
+                margin-inline: auto;
+                aspect-ratio: 16 / 9;
             }
 
-            .stats-grid {
-                grid-template-columns: repeat(2, minmax(0, 1fr))
-            }
-
-            .project-grid {
-                grid-template-columns: repeat(2, minmax(0, 1fr))
-            }
-
-            .about-block {
-                grid-template-columns: 1fr;
-                gap: 30px
-            }
-        }
-
-        @media(max-width:767.98px) {
-            .hero {
-                padding: 28px 0 26px
-            }
-
-            .hero-wrap {
-                display: flex;
-                flex-direction: column
-            }
-
-            .hero-stage {
-                order: 1;
-                display: block;
-                width: 100%;
-                min-width: 0;
-                aspect-ratio: 1/1.02;
-                height: auto;
-                max-height: none;
-                margin: 0 0 22px;
-                border-radius: 25px;
-                background: #17212a;
-                box-shadow: 0 18px 42px rgba(16, 24, 32, .14)
-            }
-
-            .hero-stage-media {
-                position: absolute;
-                inset: 0;
-                width: 100%;
-                height: 100%;
-                overflow: hidden
-            }
-
-            .hero-youtube {
-                position: absolute;
-                inset: 0;
-                width: 100%;
-                height: 100%;
-                overflow: hidden
-            }
-
-            .hero-video,
-            .hero-slide img {
-                display: block;
-                width: 100%;
-                height: 100%;
-                object-fit: cover;
-                object-position: center
-            }
-
-            .hero-top {
-                order: 2;
-                gap: 14px;
-                margin: 0
-            }
-
-            .hero-title {
-                margin: 10px 0 12px;
-                font-size: clamp(34px, 9.5vw, 48px);
-                letter-spacing: -1.8px
-            }
-
-            .hero-copy {
-                margin-bottom: 18px;
-                font-size: 13px
-            }
-
-            .hero-actions {
-                display: grid;
-                grid-template-columns: 1fr 1fr
-            }
-
-            .hero-actions a {
-                padding: 13px 10px;
-                font-size: 9px
-            }
-
-            .hero-chip {
-                padding: 8px 11px;
-                font-size: 9px
-            }
-
-            .hero-feature {
-                right: 12px;
-                bottom: 12px;
-                left: 12px;
-                width: auto;
-                max-width: none;
-                min-width: 0;
-                gap: 9px;
-                padding: 10px;
-                border-radius: 16px;
-                box-shadow: 0 8px 24px rgba(16, 24, 32, .16)
-            }
-
-            .hero-feature-thumb {
-                width: 52px;
-                height: 48px
-            }
-
-            .hero-feature-name {
-                font-size: 11px
-            }
-
-            .hero-feature-progress {
-                gap: 7px
-            }
-
-            .hero-feature-pct {
-                font-size: 10px
-            }
-
-            .hero-feature-link {
-                width: 33px;
-                height: 33px
-            }
-
-            .hero-play-badge,
-            .hero-dots {
-                top: 11px;
-                padding: 7px 9px;
-                font-size: 8px
-            }
-
-            .hero-play-badge {
-                left: 11px
-            }
-
-            .hero-dots {
-                right: 11px
-            }
-
-            .stats-band {
-                padding: 20px 0 12px
-            }
-
-            .stats-grid {
+            .home-stats-grid {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
-                align-items: stretch;
-                gap: 10px
             }
 
-            .stat-tile {
-                min-height: 132px;
-                padding: 15px 13px
-            }
-
-            .stat-num {
-                font-size: 24px
-            }
-
-            .stat-note {
-                display: none
-            }
-
-            .stat-ico {
-                width: 29px;
-                height: 29px;
-                margin-bottom: 10px;
-                font-size: 13px
-            }
-
-            .overview-card {
-                padding: 17px
-            }
-
-            .chart-wrap {
-                height: 260px
-            }
-
-            .project-grid {
-                grid-template-columns: 1fr;
-                gap: 13px
-            }
-
-            .project-cover {
-                aspect-ratio: 16/9
-            }
-
-            .journal-grid {
-                grid-template-columns: 1fr;
-                gap: 10px
-            }
-
-            .journal-card {
-                padding: 15px
-            }
-
-            .about-metrics {
-                gap: 9px
-            }
-
-            .about-metric {
-                padding: 16px
-            }
-
-            .about-metric .number {
-                font-size: 27px
+            .home-project-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
             }
         }
 
-        @media(max-width:575.98px) {
-            .stats-grid {
-                gap: 9px
+        @media (max-width: 767.98px) {
+            .home-page section[id] {
+                scroll-margin-top: 88px;
             }
 
-            .stat-tile {
-                min-width: 0;
-                padding: 14px 11px
+            .home-hero {
+                padding: 30px 0 27px;
             }
 
-            .stat-label {
+            .home-hero-grid {
+                gap: 23px;
+            }
+
+            .home-hero-title {
+                margin-top: 16px;
+                font-size: clamp(2.35rem, 9vw, 3.4rem);
+                letter-spacing: -.06em;
+            }
+
+            .home-hero-description {
+                font-size: 13px;
+            }
+
+            .home-hero-actions {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 9px;
+                margin-top: 20px;
+            }
+
+            .home-hero-actions a {
+                min-height: 46px;
+                padding-inline: 11px;
                 font-size: 9px;
-                line-height: 1.45
             }
 
-            .project-body {
-                padding: 16px
+            .home-trust-points {
+                gap: 9px 13px;
+                margin-top: 18px;
             }
 
-            .overview-card {
-                min-width: 0
+            .home-trust-point {
+                font-size: 10px;
             }
 
-            .chart-wrap {
-                overflow: hidden
+            .home-media-card {
+                aspect-ratio: 4 / 3;
+                border-width: 5px;
+                border-radius: 22px;
             }
 
-            .about-block {
-                gap: 24px
+            .home-media-label {
+                top: 11px;
+                left: 11px;
+                padding: 7px 9px;
+                font-size: 8px;
+            }
+
+            .home-media-dots {
+                top: 11px;
+                right: 11px;
+            }
+
+            .home-featured-project {
+                right: 10px;
+                bottom: 10px;
+                left: 10px;
+                gap: 9px;
+                padding: 9px;
+                border-radius: 13px;
+            }
+
+            .home-featured-thumb {
+                width: 46px;
+                height: 44px;
+                flex-basis: 46px;
+            }
+
+            .home-featured-name {
+                font-size: 10px;
+            }
+
+            .home-featured-link {
+                width: 31px;
+                height: 31px;
+                flex-basis: 31px;
+            }
+
+            .home-stats {
+                padding-bottom: 60px;
+            }
+
+            .home-stat {
+                min-height: 130px;
+                padding: 15px 13px;
+            }
+
+            .home-stat-icon {
+                width: 32px;
+                height: 32px;
+                margin-bottom: 12px;
+                font-size: 14px;
+            }
+
+            .home-stat-note {
+                display: none;
+            }
+
+            .home-stat-number {
+                font-size: 1.7rem;
+            }
+
+            .home-project-grid {
+                grid-template-columns: 1fr;
+                gap: 13px;
+            }
+
+            .home-project-cover {
+                aspect-ratio: 16 / 9;
+            }
+
+            .home-project-body {
+                padding: 16px;
+            }
+
+            .home-journal-grid {
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
+
+            .home-journal-card {
+                padding: 14px;
+            }
+
+            .home-chart-wrap {
+                height: 270px;
             }
         }
 
-        @media(max-width:380px) {
-            .hero-actions {
-                grid-template-columns: 1fr
+        @media (max-width: 420px) {
+            .home-hero-actions {
+                grid-template-columns: 1fr;
             }
 
-            .hero-feature-thumb {
-                width: 48px;
-                height: 44px
+            .home-media-card {
+                aspect-ratio: 1 / 1;
             }
 
-            .hero-feature-meta .status {
-                font-size: 7px
+            .home-featured-thumb {
+                width: 40px;
+                height: 40px;
+                flex-basis: 40px;
             }
 
-            .about-metric .number {
-                font-size: 24px
+            .home-featured-meta {
+                gap: 5px;
             }
 
-            .about-metric .label {
-                font-size: 8px
+            .home-featured-status {
+                font-size: 7px;
+            }
+
+            .home-featured-name {
+                font-size: 9px;
+            }
+
+            .home-featured-progress {
+                margin-top: 5px;
+            }
+
+            .home-stats-grid {
+                gap: 9px;
+            }
+
+            .home-stat {
+                min-height: 120px;
+                padding: 13px 10px;
+            }
+
+            .home-stat-label {
+                font-size: 9px;
+                line-height: 1.45;
             }
         }
 
-        @media(prefers-reduced-motion:reduce) {
+        @media (prefers-reduced-motion: reduce) {
 
-            .hero-slide,
-            .hero-slide img {
+            .home-media-slide,
+            .home-media-slide img,
+            .home-project-card,
+            .home-project-cover img,
+            .home-journal-card {
                 transition: none !important;
-                animation: none !important
             }
         }
     </style>
 
-    <section class="hero" aria-labelledby="hero-heading">
-        <div class="site-container hero-wrap">
-            <div class="hero-stage" data-reveal>
-                <div class="hero-stage-media">
-                    @if (filled($heroVideoUrl))
-                        <video class="hero-video" autoplay muted loop playsinline preload="metadata"
-                            @if ($featureProject?->cover_image_path) poster="{{ route('public.projects.cover', $featureProject->slug) }}" @endif>
-                            <source src="{{ $heroVideoUrl }}" type="video/mp4">
-                        </video>
-                    @elseif (filled($heroYoutubeId))
-                        <div class="hero-youtube">
-                            <iframe
-                                src="https://www.youtube-nocookie.com/embed/{{ rawurlencode($heroYoutubeId) }}?autoplay=1&mute=1&controls=0&loop=1&playlist={{ rawurlencode($heroYoutubeId) }}&rel=0&playsinline=1&modestbranding=1"
-                                title="BNI ProjectTrack featured video" loading="lazy"
-                                allow="autoplay; encrypted-media; picture-in-picture"
-                                referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    <div class="home-page">
+        {{-- Hero --}}
+        <section class="home-hero" aria-labelledby="home-hero-heading">
+            <div class="site-container">
+                <div class="home-hero-grid">
+                    <div class="home-hero-copy" data-reveal>
+                        <span class="home-eyebrow"><i class="bi bi-buildings" aria-hidden="true"></i> Building with
+                            confidence</span>
+                        <h1 class="home-hero-title" id="home-hero-heading">Making every milestone <em>visible.</em></h1>
+                        <p class="home-hero-description">
+                            Follow the projects shaping Bangladesh National Insurance PLC. Explore published initiatives,
+                            track progress and stay informed through verified project updates.
+                        </p>
+                        <div class="home-hero-actions">
+                            <a class="btn-primary-bni" href="#projects">Explore projects <i class="bi bi-arrow-up-right"
+                                    aria-hidden="true"></i></a>
+                            <a class="btn-ghost-bni" href="#updates">Latest updates <i class="bi bi-journal-text"
+                                    aria-hidden="true"></i></a>
                         </div>
-                    @elseif ($heroSlides->isNotEmpty())
-                        <div class="hero-slider" id="heroSlider">
-                            @foreach ($heroSlides as $index => $slide)
-                                <div class="hero-slide {{ $index === 0 ? 'active' : '' }}" data-slide="{{ $index }}">
-                                    @if ($slide->cover_image_path)
-                                        <img src="{{ route('public.projects.cover', $slide->slug) }}"
-                                            alt="{{ $slide->name }}"
-                                            @if ($index > 0) loading="lazy" @endif>
+                        <div class="home-trust-points">
+                            <span class="home-trust-point"><i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+                                Verified updates</span>
+                            <span class="home-trust-point"><i class="bi bi-graph-up-arrow" aria-hidden="true"></i>
+                                Measurable progress</span>
+                        </div>
+                    </div>
+
+                    <div class="home-media-card" data-reveal data-delay="1">
+                        @if (filled($heroVideoUrl))
+                            <video class="home-media-video" autoplay muted loop playsinline preload="metadata"
+                                @if ($featureProject?->cover_image_path) poster="{{ route('public.projects.cover', $featureProject->slug) }}" @endif>
+                                <source src="{{ $heroVideoUrl }}" type="video/mp4">
+                            </video>
+                        @elseif (filled($heroYoutubeId))
+                            <div class="home-media-youtube">
+                                <iframe
+                                    src="https://www.youtube-nocookie.com/embed/{{ rawurlencode($heroYoutubeId) }}?autoplay=1&mute=1&controls=0&loop=1&playlist={{ rawurlencode($heroYoutubeId) }}&rel=0&playsinline=1&modestbranding=1"
+                                    title="BNI ProjectTrack featured video" loading="lazy"
+                                    allow="autoplay; encrypted-media; picture-in-picture"
+                                    referrerpolicy="strict-origin-when-cross-origin"></iframe>
+                            </div>
+                        @elseif ($heroSlides->isNotEmpty())
+                            <div class="home-media-slider" id="homeMediaSlider">
+                                @foreach ($heroSlides as $index => $slide)
+                                    <div class="home-media-slide {{ $index === 0 ? 'is-active' : '' }}"
+                                        data-slide="{{ $index }}">
+                                        @if ($slide->cover_image_path)
+                                            <img src="{{ route('public.projects.cover', $slide->slug) }}"
+                                                alt="{{ $slide->name }}"
+                                                @if ($index > 0) loading="lazy" @endif decoding="async">
+                                        @endif
+                                    </div>
+                                @endforeach
+                            </div>
+                        @else
+                            <div class="home-media-placeholder">
+                                <i class="bi bi-buildings" aria-hidden="true"></i>
+                                <span>Project highlights will appear here.</span>
+                            </div>
+                        @endif
+
+                        <div class="home-media-shade"></div>
+                        @if (filled($heroVideoUrl) || filled($heroYoutubeId))
+                            <span class="home-media-label">Project highlights</span>
+                        @elseif ($heroSlides->count() > 1)
+                            <div class="home-media-dots" id="homeMediaDots" role="group"
+                                aria-label="Choose featured project image">
+                                @foreach ($heroSlides as $index => $slide)
+                                    <button type="button" data-dot="{{ $index }}"
+                                        aria-label="Show project image {{ $index + 1 }}"
+                                        aria-pressed="{{ $index === 0 ? 'true' : 'false' }}"></button>
+                                @endforeach
+                            </div>
+                        @endif
+
+                        @if ($featureProject)
+                            <div class="home-featured-project">
+                                <div class="home-featured-thumb">
+                                    @if ($featureProject->cover_image_path)
+                                        <img src="{{ route('public.projects.cover', $featureProject->slug) }}"
+                                            alt="" loading="lazy">
+                                    @else
+                                        <div class="h-100 d-grid place-items-center text-secondary">
+                                            <i class="bi bi-buildings" aria-hidden="true"></i>
+                                        </div>
                                     @endif
                                 </div>
-                            @endforeach
-                        </div>
-                    @else
-                        <div class="d-flex h-100 align-items-center justify-content-center text-secondary">
-                            <div class="text-center"><i class="bi bi-buildings fs-1"></i>
-                                <p class="mb-0 mt-2">Project highlights will appear here.</p>
+                                <div class="home-featured-info">
+                                    <div class="home-featured-meta">
+                                        <span class="home-featured-code">{{ $featureProject->code }}</span>
+                                        <span
+                                            class="home-featured-status">{{ str($featureProject->status)->replace('_', ' ') }}</span>
+                                    </div>
+                                    <h2 class="home-featured-name">{{ $featureProject->name }}</h2>
+                                    <div class="home-featured-progress">
+                                        <div class="home-progress-track"><span
+                                                style="width: {{ $featureProgress }}%"></span></div>
+                                        <span
+                                            class="home-featured-percent">{{ number_format($featureProgress, 0) }}%</span>
+                                    </div>
+                                </div>
+                                <a class="home-featured-link"
+                                    href="{{ route('public.projects.show', $featureProject->slug) }}"
+                                    aria-label="View project: {{ $featureProject->name }}">
+                                    <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
+                                </a>
                             </div>
-                        </div>
-                    @endif
-                    <div class="hero-stage-overlay"></div>
-                </div>
-
-                @if (filled($heroVideoUrl) || filled($heroYoutubeId))
-                    <div class="hero-play-badge"><span class="live"></span> Project highlights</div>
-                @elseif ($heroSlides->count() > 1)
-                    <div class="hero-dots" id="heroDots" role="group" aria-label="Choose featured project image">
-                        @foreach ($heroSlides as $index => $slide)
-                            <button type="button" class="{{ $index === 0 ? 'active' : '' }}" data-dot="{{ $index }}"
-                                aria-label="Show image {{ $index + 1 }}"
-                                aria-pressed="{{ $index === 0 ? 'true' : 'false' }}"></button>
-                        @endforeach
-                    </div>
-                @endif
-
-                @if ($featureProject)
-                    <div class="hero-feature">
-                        <div class="hero-feature-thumb">
-                            @if ($featureProject->cover_image_path)
-                                <img src="{{ route('public.projects.cover', $featureProject->slug) }}" alt=""
-                                    loading="lazy">
-                            @else
-                                <div class="d-flex h-100 align-items-center justify-content-center"><i
-                                        class="bi bi-buildings text-secondary"></i></div>
-                            @endif
-                        </div>
-                        <div class="hero-feature-info">
-                            <div class="hero-feature-meta">
-                                <span class="code">{{ $featureProject->code }}</span>
-                                <span class="status">{{ str($featureProject->status)->replace('_', ' ') }}</span>
-                            </div>
-                            <h2 class="hero-feature-name">{{ $featureProject->name }}</h2>
-                            <div class="hero-feature-progress">
-                                <div class="hero-feature-track"><span style="width:{{ $featureProgress }}%"></span></div>
-                                <span class="hero-feature-pct">{{ number_format($featureProgress, 0) }}%</span>
-                            </div>
-                        </div>
-                        <a class="hero-feature-link" href="{{ route('public.projects.show', $featureProject->slug) }}"
-                            aria-label="View project: {{ $featureProject->name }}"><i class="bi bi-arrow-up-right"
-                                aria-hidden="true"></i></a>
-                    </div>
-                @endif
-            </div>
-        </div>
-    </section>
-
-    <section class="stats-band" aria-label="Project statistics">
-        <div class="site-container">
-            <div class="stats-grid">
-                <div class="stat-tile" data-reveal>
-                    <div class="stat-ico"><i class="bi bi-buildings" aria-hidden="true"></i></div>
-                    <span class="stat-num">{{ number_format($totalProjects) }}</span>
-                    <span class="stat-label">Published projects</span><span class="stat-note">Across the organisation</span>
-                </div>
-                <div class="stat-tile" data-reveal data-delay="1">
-                    <div class="stat-ico"><i class="bi bi-hourglass-split" aria-hidden="true"></i></div>
-                    <span class="stat-num">{{ number_format($ongoingProjects) }}</span>
-                    <span class="stat-label">Ongoing</span><span class="stat-note">Currently in progress</span>
-                </div>
-                <div class="stat-tile" data-reveal data-delay="2">
-                    <div class="stat-ico"><i class="bi bi-check2-circle" aria-hidden="true"></i></div>
-                    <span class="stat-num">{{ number_format($completedProjects) }}</span>
-                    <span class="stat-label">Completed</span><span class="stat-note">Successfully delivered</span>
-                </div>
-                <div class="stat-tile" data-reveal data-delay="3">
-                    <div class="stat-ico"><i class="bi bi-graph-up-arrow" aria-hidden="true"></i></div>
-                    <span class="stat-num">{{ number_format($averageProgress, 0) }}<span class="unit">%</span></span>
-                    <span class="stat-label">Average progress</span><span class="stat-note">Across published projects</span>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <section class="section-space section-soft" id="overview">
-        <div class="site-container">
-            <div class="section-topline" data-reveal>
-                <div>
-                    <span class="kicker">The bigger picture</span>
-                    <h2 class="display-heading">Progress, in <em>perspective.</em></h2>
-                    <p class="lede">Compare project and milestone progress to understand how published initiatives are
-                        moving from commitment to completion.</p>
-                </div>
-                <span class="section-meta"><span class="pulse-dot"></span>Live overview</span>
-            </div>
-            <div class="row g-4">
-                <div class="col-12 col-xl-6" data-reveal>
-                    <div class="overview-card">
-                        <span class="card-eyebrow"><i class="bi bi-bar-chart-line" aria-hidden="true"></i>
-                            Portfolio</span>
-                        <h3>Project progress</h3>
-                        <p class="sub mb-0">Progress across published projects.</p>
-                        <div class="chart-wrap"><canvas id="projectProgressChart" role="img"
-                                aria-label="Project progress comparison chart"></canvas></div>
-                    </div>
-                </div>
-                <div class="col-12 col-xl-6" data-reveal data-delay="1">
-                    <div class="overview-card">
-                        <span class="card-eyebrow"><i class="bi bi-flag" aria-hidden="true"></i> Milestones</span>
-                        <h3>Milestone progress</h3>
-                        <p class="sub mb-0">Progress across published milestones.</p>
-                        <div class="chart-wrap"><canvas id="milestoneProgressChart" role="img"
-                                aria-label="Milestone progress comparison chart"></canvas></div>
+                        @endif
                     </div>
                 </div>
             </div>
-        </div>
-    </section>
+        </section>
 
-    <section class="section-space" id="projects">
-        <div class="site-container">
-            <div class="section-topline" data-reveal>
-                <div>
-                    <span class="kicker">Selected work</span>
-                    <h2 class="display-heading">Projects in <em>focus.</em></h2>
-                    <p class="lede">Explore the initiatives shaping our organisation and follow their progress from
-                        planning through delivery.</p>
+        {{-- Statistics --}}
+        <section class="home-stats" aria-label="Project statistics">
+            <div class="site-container">
+                <div class="home-stats-grid">
+                    <div class="home-stat" data-reveal>
+                        <span class="home-stat-icon"><i class="bi bi-buildings" aria-hidden="true"></i></span>
+                        <strong class="home-stat-number">{{ number_format($totalProjects) }}</strong>
+                        <span class="home-stat-label">Published projects</span>
+                        <span class="home-stat-note">Across the organisation</span>
+                    </div>
+                    <div class="home-stat" data-reveal data-delay="1">
+                        <span class="home-stat-icon"><i class="bi bi-hourglass-split" aria-hidden="true"></i></span>
+                        <strong class="home-stat-number">{{ number_format($ongoingProjects) }}</strong>
+                        <span class="home-stat-label">Ongoing projects</span>
+                        <span class="home-stat-note">Currently in progress</span>
+                    </div>
+                    <div class="home-stat" data-reveal data-delay="2">
+                        <span class="home-stat-icon"><i class="bi bi-check2-circle" aria-hidden="true"></i></span>
+                        <strong class="home-stat-number">{{ number_format($completedProjects) }}</strong>
+                        <span class="home-stat-label">Completed projects</span>
+                        <span class="home-stat-note">Successfully delivered</span>
+                    </div>
+                    <div class="home-stat" data-reveal data-delay="3">
+                        <span class="home-stat-icon"><i class="bi bi-graph-up-arrow" aria-hidden="true"></i></span>
+                        <strong class="home-stat-number">{{ number_format($averageProgress, 0) }}<small>%</small></strong>
+                        <span class="home-stat-label">Average progress</span>
+                        <span class="home-stat-note">Across published projects</span>
+                    </div>
                 </div>
-                <span class="section-meta"><span class="pulse-dot"></span>Current portfolio</span>
             </div>
-            <div class="project-grid">
-                @forelse ($projects as $project)
-                    @php($progress = min(100, max(0, (float) $project->progress_percentage)))
-                    <a class="project-card" href="{{ route('public.projects.show', $project->slug) }}" data-reveal
-                        data-delay="{{ $loop->index % 3 }}">
-                        <div class="project-cover">
-                            @if ($project->cover_image_path)
-                                <img src="{{ route('public.projects.cover', $project->slug) }}"
-                                    alt="{{ $project->name }}" loading="lazy" decoding="async">
-                            @else
-                                <div class="project-cover-empty" aria-hidden="true"><i class="bi bi-buildings"></i></div>
-                            @endif
-                            <span class="project-code">{{ $project->code }}</span>
-                            <span class="project-status">{{ str($project->status)->replace('_', ' ') }}</span>
+        </section>
+
+        {{-- Overview charts --}}
+        <section class="section-space section-soft" id="overview">
+            <div class="site-container">
+                <div class="section-topline" data-reveal>
+                    <div>
+                        <span class="kicker">The bigger picture</span>
+                        <h2 class="display-heading">Progress, in <em>perspective.</em></h2>
+                        <p class="lede">Compare project and milestone progress to understand how published initiatives
+                            are moving from commitment to completion.</p>
+                    </div>
+                    <span class="section-meta"><span class="pulse-dot"></span> Live overview</span>
+                </div>
+
+                <div class="row g-3 g-lg-4">
+                    <div class="col-12 col-xl-6" data-reveal>
+                        <div class="home-overview-card">
+                            <span class="home-card-eyebrow"><i class="bi bi-bar-chart-line" aria-hidden="true"></i>
+                                Portfolio</span>
+                            <h3>Project progress</h3>
+                            <p class="home-sub">Progress across published projects.</p>
+                            <div class="home-chart-wrap"><canvas id="projectProgressChart" role="img"
+                                    aria-label="Project progress comparison chart"></canvas></div>
                         </div>
-                        <div class="project-body">
-                            <h3 class="project-name">{{ $project->name }}</h3>
-                            <div class="project-progress">
-                                <div class="project-progress-top"><span class="lbl">Completion</span><span
-                                        class="val">{{ number_format($progress, 0) }}%</span></div>
-                                <div class="project-track" role="progressbar"
-                                    aria-label="{{ $project->name }} completion" aria-valuemin="0" aria-valuemax="100"
-                                    aria-valuenow="{{ number_format($progress, 0) }}"><span
-                                        style="width:{{ $progress }}%"></span></div>
+                    </div>
+                    <div class="col-12 col-xl-6" data-reveal data-delay="1">
+                        <div class="home-overview-card">
+                            <span class="home-card-eyebrow"><i class="bi bi-flag" aria-hidden="true"></i>
+                                Milestones</span>
+                            <h3>Milestone progress</h3>
+                            <p class="home-sub">Progress across published milestones.</p>
+                            <div class="home-chart-wrap"><canvas id="milestoneProgressChart" role="img"
+                                    aria-label="Milestone progress comparison chart"></canvas></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        {{-- Projects --}}
+        <section class="section-space" id="projects">
+            <div class="site-container">
+                <div class="section-topline" data-reveal>
+                    <div>
+                        <span class="kicker">Selected work</span>
+                        <h2 class="display-heading">Projects in <em>focus.</em></h2>
+                        <p class="lede">Explore the initiatives shaping our organisation and follow their progress from
+                            planning through delivery.</p>
+                    </div>
+                    <span class="section-meta"><span class="pulse-dot"></span> Current portfolio</span>
+                </div>
+
+                <div class="home-project-grid">
+                    @forelse ($projects as $project)
+                        @php($progress = min(100, max(0, (float) $project->progress_percentage)))
+                        <a class="home-project-card" href="{{ route('public.projects.show', $project->slug) }}"
+                            data-reveal data-delay="{{ $loop->index % 3 }}">
+                            <div class="home-project-cover">
+                                @if ($project->cover_image_path)
+                                    <img src="{{ route('public.projects.cover', $project->slug) }}"
+                                        alt="{{ $project->name }}" loading="lazy" decoding="async">
+                                @else
+                                    <div class="home-project-placeholder" aria-hidden="true"><i
+                                            class="bi bi-buildings"></i></div>
+                                @endif
+                                <span class="home-project-code">{{ $project->code }}</span>
+                                <span class="home-project-status">{{ str($project->status)->replace('_', ' ') }}</span>
                             </div>
-                        </div>
-                    </a>
-                @empty
-                    <div class="empty-state">Project information will appear here when it is published.</div>
-                @endforelse
-            </div>
-        </div>
-    </section>
-
-    <section class="section-space section-dark" id="updates">
-        <div class="site-container">
-            <div class="section-topline" data-reveal>
-                <div>
-                    <span class="kicker on-dark">From the field</span>
-                    <h2 class="display-heading on-dark">The progress <em>journal.</em></h2>
-                    <p class="lede on-dark">Recent verified reports and developments, bringing the work behind each project
-                        into view.</p>
-                </div>
-                <span class="section-meta on-dark"><span class="pulse-dot"></span>Latest activity</span>
-            </div>
-            <div class="journal-grid">
-                @forelse ($updates as $update)
-                    @php($reportDate = $update->report_date ?? $update->created_at)
-                    <a class="journal-card" href="{{ route('public.updates.show', $update) }}" data-reveal>
-                        <div class="journal-date">
-                            <span class="day">{{ $reportDate?->format('d') ?? '—' }}</span>
-                            <span class="month">{{ $reportDate?->format('M') ?? 'Update' }}</span>
-                        </div>
-                        <div class="journal-body">
-                            <h3 class="journal-title">{{ $update->title }}</h3>
-                            <div class="journal-meta">
-                                <strong>{{ $update->project?->name ?? 'Project update' }}</strong><br>
-                                {{ $update->milestone?->name ?? 'Project update' }}
+                            <div class="home-project-body">
+                                <h3 class="home-project-name">{{ $project->name }}</h3>
+                                <div class="home-project-progress">
+                                    <div class="home-project-progress-top">
+                                        <span>Completion</span>
+                                        <span>{{ number_format($progress, 0) }}%</span>
+                                    </div>
+                                    <div class="home-project-track" role="progressbar"
+                                        aria-label="{{ $project->name }} completion" aria-valuemin="0"
+                                        aria-valuemax="100" aria-valuenow="{{ number_format($progress, 0) }}">
+                                        <span style="width: {{ $progress }}%"></span>
+                                    </div>
+                                </div>
                             </div>
-                        </div>
-                        <i class="bi bi-arrow-up-right journal-arrow" aria-hidden="true"></i>
-                    </a>
-                @empty
-                    <div class="empty-state">Verified progress updates will appear here.</div>
-                @endforelse
+                        </a>
+                    @empty
+                        <div class="home-empty">Project information will appear here when it is published.</div>
+                    @endforelse
+                </div>
             </div>
-        </div>
-    </section>
+        </section>
 
-    <section class="section-space section-soft" id="about">
-        <div class="site-container">
-            <div class="about-block">
-                <div data-reveal>
-                    <span class="kicker">Our commitment</span>
-                    <h2>Confidence grows when progress is <em>clear.</em></h2>
-                    <p>BNI ProjectTrack provides a transparent window into our published initiatives. By bringing project
-                        information, milestones and verified updates together, we make progress easier to follow and
-                        outcomes easier to understand.</p>
-                    <p>Every update is verified before it is published, helping visitors follow genuine and measurable work.
-                    </p>
+        {{-- Verified updates --}}
+        <section class="section-space section-dark" id="updates">
+            <div class="site-container">
+                <div class="section-topline" data-reveal>
+                    <div>
+                        <span class="kicker on-dark">From the field</span>
+                        <h2 class="display-heading on-dark">The progress <em>journal.</em></h2>
+                        <p class="lede on-dark">Recent verified reports and developments, bringing the work behind each
+                            project into view.</p>
+                    </div>
+                    <span class="section-meta on-dark"><span class="pulse-dot"></span> Latest activity</span>
                 </div>
-                <div class="about-metrics" data-reveal data-delay="1">
-                    <div class="about-metric"><span class="number">{{ number_format($totalProjects) }}</span><span
-                            class="label">Published projects</span></div>
-                    <div class="about-metric"><span class="number">{{ number_format($ongoingProjects) }}</span><span
-                            class="label">In progress now</span></div>
-                    <div class="about-metric"><span class="number">{{ number_format($completedProjects) }}</span><span
-                            class="label">Delivered</span></div>
-                    <div class="about-metric"><span class="number">{{ number_format($averageProgress, 0) }}%</span><span
-                            class="label">Average progress</span></div>
+
+                <div class="home-journal-grid">
+                    @forelse ($updates as $update)
+                        @php($reportDate = $update->report_date ?? $update->created_at)
+                        <a class="home-journal-card" href="{{ route('public.updates.show', $update) }}" data-reveal>
+                            <div class="home-journal-date">
+                                <span class="home-journal-day">{{ $reportDate?->format('d') ?? '—' }}</span>
+                                <span class="home-journal-month">{{ $reportDate?->format('M') ?? 'Update' }}</span>
+                            </div>
+                            <div class="home-journal-body">
+                                <h3 class="home-journal-title">{{ $update->title }}</h3>
+                                <div class="home-journal-meta">
+                                    <strong>{{ $update->project?->name ?? 'Project update' }}</strong><br>
+                                    {{ $update->milestone?->name ?? 'Project update' }}
+                                </div>
+                            </div>
+                            <i class="bi bi-arrow-up-right home-journal-arrow" aria-hidden="true"></i>
+                        </a>
+                    @empty
+                        <div class="home-empty">Verified progress updates will appear here.</div>
+                    @endforelse
                 </div>
             </div>
-        </div>
-    </section>
+        </section>
+    </div>
 @endsection
 
 @push('scripts')
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js" defer></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
-            // Size the YouTube iframe to cover the complete hero viewport.
-            // The iframe itself must remain 16:9; portrait cards therefore crop the sides,
-            // rather than exposing the hero background beside the video.
-            const heroStage = document.querySelector('.hero-stage');
-            const heroFrame = heroStage?.querySelector('.hero-youtube iframe');
+            // Cover the hero area with a 16:9 YouTube iframe without horizontal overflow.
+            const mediaCard = document.querySelector('.home-media-card');
+            const youtubeFrame = mediaCard?.querySelector('.home-media-youtube iframe');
 
-            if (heroStage && heroFrame) {
-                const fitHeroFrame = () => {
-                    const rect = heroStage.getBoundingClientRect();
-                    const width = rect.width;
-                    const height = rect.height;
+            if (mediaCard && youtubeFrame) {
+                const fitYoutubeFrame = () => {
+                    const width = mediaCard.clientWidth;
+                    const height = mediaCard.clientHeight;
+                    if (!width || !height) return;
 
-                    if (width <= 0 || height <= 0) return;
-
-                    const videoRatio = 16 / 9;
                     const scale = Math.max(width / 16, height / 9);
-                    const frameWidth = Math.ceil(16 * scale);
-                    const frameHeight = Math.ceil(9 * scale);
-
-                    heroFrame.style.setProperty('position', 'absolute', 'important');
-                    heroFrame.style.setProperty('left', '50%', 'important');
-                    heroFrame.style.setProperty('top', '50%', 'important');
-                    heroFrame.style.setProperty('width', `${frameWidth}px`, 'important');
-                    heroFrame.style.setProperty('height', `${frameHeight}px`, 'important');
-                    heroFrame.style.setProperty('max-width', 'none', 'important');
-                    heroFrame.style.setProperty('max-height', 'none', 'important');
-                    heroFrame.style.setProperty('transform', 'translate3d(-50%, -50%, 0)', 'important');
+                    youtubeFrame.style.width = `${Math.ceil(16 * scale)}px`;
+                    youtubeFrame.style.height = `${Math.ceil(9 * scale)}px`;
                 };
 
-                fitHeroFrame();
-                heroFrame.addEventListener('load', fitHeroFrame, {
-                    passive: true
-                });
+                fitYoutubeFrame();
 
                 if ('ResizeObserver' in window) {
-                    const heroResizeObserver = new ResizeObserver(fitHeroFrame);
-                    heroResizeObserver.observe(heroStage);
+                    const observer = new ResizeObserver(fitYoutubeFrame);
+                    observer.observe(mediaCard);
                 } else {
-                    window.addEventListener('resize', fitHeroFrame, {
-                        passive: true
-                    });
-                    window.addEventListener('orientationchange', fitHeroFrame, {
+                    window.addEventListener('resize', fitYoutubeFrame, {
                         passive: true
                     });
                 }
-
-                window.addEventListener('pageshow', fitHeroFrame, {
-                    passive: true
-                });
             }
 
-            // Image slider is used only when video and YouTube media are not configured.
-            const slider = document.getElementById('heroSlider');
-            const dots = document.getElementById('heroDots');
-            if (slider && dots) {
-                const slides = [...slider.querySelectorAll('.hero-slide')];
-                const controls = [...dots.querySelectorAll('button')];
-                let current = 0;
-                let timer;
+            // Accessible project image slider. It pauses when the tab is hidden.
+            const slider = document.getElementById('homeMediaSlider');
+            const dots = document.getElementById('homeMediaDots');
 
-                const showSlide = index => {
-                    current = (index + slides.length) % slides.length;
-                    slides.forEach((slide, i) => slide.classList.toggle('active', i === current));
-                    controls.forEach((button, i) => {
-                        const active = i === current;
-                        button.classList.toggle('active', active);
-                        button.setAttribute('aria-pressed', String(active));
+            if (slider && dots) {
+                const slides = [...slider.querySelectorAll('.home-media-slide')];
+                const buttons = [...dots.querySelectorAll('button')];
+                let activeIndex = 0;
+                let intervalId = null;
+
+                const showSlide = (index) => {
+                    if (!slides.length) return;
+                    activeIndex = (index + slides.length) % slides.length;
+
+                    slides.forEach((slide, i) => {
+                        slide.classList.toggle('is-active', i === activeIndex);
+                    });
+
+                    buttons.forEach((button, i) => {
+                        button.setAttribute('aria-pressed', String(i === activeIndex));
                     });
                 };
-                const stop = () => window.clearInterval(timer);
-                const start = () => {
-                    stop();
-                    if (!document.hidden && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-                        timer = window.setInterval(() => showSlide(current + 1), 5500);
-                    }
+
+                const stopSlider = () => {
+                    if (intervalId) window.clearInterval(intervalId);
+                    intervalId = null;
                 };
-                controls.forEach((button, index) => button.addEventListener('click', () => {
-                    showSlide(index);
-                    start();
-                }));
-                document.addEventListener('visibilitychange', () => document.hidden ? stop() : start());
-                start();
+
+                const startSlider = () => {
+                    stopSlider();
+                    if (document.hidden || window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+                        return;
+                    intervalId = window.setInterval(() => showSlide(activeIndex + 1), 5500);
+                };
+
+                buttons.forEach((button, index) => {
+                    button.addEventListener('click', () => {
+                        showSlide(index);
+                        startSlider();
+                    });
+                });
+
+                document.addEventListener('visibilitychange', () => {
+                    document.hidden ? stopSlider() : startSlider();
+                });
+
+                startSlider();
             }
 
+            // Chart data is supplied by the existing controller.
             const projectLabels = @json($projectChart->pluck('name')->values());
             const projectValues = @json($projectChart->pluck('progress_percentage')->map(fn($value) => min(100, max(0, (float) $value)))->values());
             const milestoneLabels = @json($milestoneChart->map(fn($milestone) => $milestone->name . ' · ' . ($milestone->project?->code ?? ''))->values());
             const milestoneValues = @json($milestoneChart->pluck('progress_percentage')->map(fn($value) => min(100, max(0, (float) $value)))->values());
 
-            const renderChart = (canvasId, labels, values) => {
+            const renderProgressChart = (canvasId, labels, values) => {
                 const canvas = document.getElementById(canvasId);
                 if (!canvas) return;
-                if (typeof Chart === 'undefined') {
+
+                if (typeof window.Chart === 'undefined') {
                     canvas.parentElement.innerHTML =
-                        '<div class="h-100 d-flex align-items-center justify-content-center text-secondary small">Chart library is temporarily unavailable.</div>';
-                    return;
-                }
-                if (!labels.length) {
-                    canvas.parentElement.innerHTML =
-                        '<div class="h-100 d-flex align-items-center justify-content-center text-secondary small">Progress data is not available yet.</div>';
+                        '<div class="h-100 d-flex align-items-center justify-content-center text-secondary small text-center">Chart library is temporarily unavailable.</div>';
                     return;
                 }
 
-                new Chart(canvas, {
+                if (!labels.length) {
+                    canvas.parentElement.innerHTML =
+                        '<div class="h-100 d-flex align-items-center justify-content-center text-secondary small text-center">Progress data is not available yet.</div>';
+                    return;
+                }
+
+                new window.Chart(canvas, {
                     type: 'bar',
                     data: {
                         labels,
                         datasets: [{
                             data: values,
-                            backgroundColor: 'rgba(243,107,63,.86)',
-                            hoverBackgroundColor: '#101820',
+                            backgroundColor: 'rgba(23, 105, 170, .82)',
+                            hoverBackgroundColor: '#ef6b3d',
                             borderRadius: 6,
                             borderSkipped: false,
-                            maxBarThickness: 22,
+                            maxBarThickness: 24,
                             barPercentage: .72,
                             categoryPercentage: .8
                         }]
@@ -1415,7 +1361,7 @@
                         responsive: true,
                         maintainAspectRatio: false,
                         animation: {
-                            duration: 650
+                            duration: 550
                         },
                         interaction: {
                             intersect: false,
@@ -1427,7 +1373,7 @@
                             },
                             tooltip: {
                                 displayColors: false,
-                                backgroundColor: '#101820',
+                                backgroundColor: '#102b46',
                                 padding: 10,
                                 callbacks: {
                                     label: context => `Progress: ${context.parsed.x}%`
@@ -1439,16 +1385,16 @@
                                 min: 0,
                                 max: 100,
                                 grid: {
-                                    color: 'rgba(16,24,32,.07)'
+                                    color: 'rgba(16, 43, 70, .07)'
                                 },
                                 border: {
                                     display: false
                                 },
                                 ticks: {
                                     stepSize: 20,
-                                    color: '#667085',
+                                    color: '#68798a',
                                     font: {
-                                        family: 'Plus Jakarta Sans',
+                                        family: 'DM Sans',
                                         size: 10
                                     },
                                     callback: value => `${value}%`
@@ -1463,9 +1409,9 @@
                                 },
                                 ticks: {
                                     autoSkip: false,
-                                    color: '#344054',
+                                    color: '#34485b',
                                     font: {
-                                        family: 'Plus Jakarta Sans',
+                                        family: 'DM Sans',
                                         size: 10,
                                         weight: '600'
                                     }
@@ -1476,10 +1422,8 @@
                 });
             };
 
-            // Deferred scripts execute before DOMContentLoaded. If the CDN is unavailable,
-            // renderChart displays a graceful fallback instead of retrying indefinitely.
-            renderChart('projectProgressChart', projectLabels, projectValues);
-            renderChart('milestoneProgressChart', milestoneLabels, milestoneValues);
+            renderProgressChart('projectProgressChart', projectLabels, projectValues);
+            renderProgressChart('milestoneProgressChart', milestoneLabels, milestoneValues);
         });
     </script>
 @endpush
