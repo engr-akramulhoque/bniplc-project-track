@@ -10,8 +10,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
-use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
+use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
 
 class RolePermissionController extends Controller
@@ -21,7 +21,11 @@ class RolePermissionController extends Controller
     public function index(Request $request): View
     {
         abort_unless($request->user()->can('roles.view') || $request->user()->can('roles.create') || $request->user()->can('roles.update') || $request->user()->can('roles.delete'), 403);
-        $roles = Role::query()->where('guard_name', 'web')->withCount('users')->with('permissions')->orderBy('name')->get();
+        $roles = Role::query()
+            ->where('guard_name', 'web')
+            ->with('permissions')
+            ->orderBy('name')
+            ->get();
         $permissions = Permission::query()->where('guard_name', 'web')->orderBy('name')->get()->groupBy(fn($permission) => Str::before($permission->name, '.'));
         return view('admin.roles.index', compact('roles', 'permissions'));
     }
