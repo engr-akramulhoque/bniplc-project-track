@@ -5,8 +5,8 @@
 @push('head')
     <style>
         /* =========================================
-                   PROGRESS UPDATE DETAIL PAGE
-                ========================================= */
+                       PROGRESS UPDATE DETAIL PAGE
+                    ========================================= */
 
         .update-detail-page {
             --update-primary: var(--primary, #173b67);

@@ -12,18 +12,40 @@ use App\Http\Controllers\Documents\DocumentController;
 use App\Http\Controllers\Deadlines\DeadlineExtensionController;
 use App\Http\Controllers\Dashboard\DashboardController;
 use App\Http\Controllers\Audit\AuditLogController;
-use App\Http\Controllers\PublicPortal\HomeController as PublicHomeController;
-use App\Http\Controllers\PublicPortal\ProjectController as PublicProjectController;
-use App\Http\Controllers\PublicPortal\UpdateController as PublicUpdateController;
 use App\Http\Controllers\Admin\RolePermissionController;
 use App\Http\Controllers\Admin\SystemSettingsController;
 use App\Http\Controllers\Notifications\NotificationCenterController;
+use App\Http\Controllers\PublicPortal\HomeController;
+use App\Http\Controllers\PublicPortal\ProjectController as PublicProjectController;
+use App\Http\Controllers\PublicPortal\UpdateController as PublicUpdateController;
 
-Route::get('/', [PublicHomeController::class, 'index'])->name('public.home');
-Route::get('/projects/{project:slug}/cover', [PublicProjectController::class, 'cover'])->name('public.projects.cover');
-Route::get('/projects/{project:slug}', [PublicProjectController::class, 'show'])->name('public.projects.show');
-Route::get('/updates/{update}', [PublicUpdateController::class, 'show'])->name('public.updates.show');
-Route::get('/public-progress-photos/{report}', [PublicUpdateController::class, 'photo'])->name('public.updates.photo');
+// Public Homepage
+Route::get('/', [HomeController::class, 'index'])
+    ->name('public.home');
+
+// Public Projects Directory
+Route::get('/ongoing/projects', [PublicProjectController::class, 'index'])
+    ->name('public.projects.index');
+
+// Public Project Cover
+Route::get('/projects/{project:slug}/cover', [PublicProjectController::class, 'cover'])
+    ->name('public.projects.cover');
+
+// Public Project Details
+Route::get('/projects/{project:slug}', [PublicProjectController::class, 'show'])
+    ->name('public.projects.show');
+
+// Public Updates Journal
+Route::get('/recent/updates', [PublicUpdateController::class, 'index'])
+    ->name('public.updates.index');
+
+// Public Update Details
+Route::get('/updates/{update}', [PublicUpdateController::class, 'show'])
+    ->name('public.updates.show');
+
+// Public Progress Photos
+Route::get('/public-progress-photos/{report}', [PublicUpdateController::class, 'photo'])
+    ->name('public.updates.photo');
 
 Route::middleware([
     'auth:sanctum',

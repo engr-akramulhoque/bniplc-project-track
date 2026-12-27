@@ -804,9 +804,22 @@
 
             <div class="collapse navbar-collapse flex-grow-0" id="publicNavigation">
                 <ul class="site-links navbar-nav">
-                    <li><a href="{{ route('public.home') }}" data-nav-link="home">Home</a></li>
-                    <li><a href="{{ route('public.home') }}#projects" data-nav-link="projects">Projects</a></li>
-                    <li><a href="{{ route('public.home') }}#updates" data-nav-link="updates">Journal</a></li>
+                    <li>
+                        <a href="{{ route('public.home') }}" data-nav-link="home">Home</a>
+                    </li>
+                    <li>
+                        <a href="{{ route('public.projects.index') }}"
+                            class="{{ request()->routeIs('public.projects.*') ? 'active' : '' }}">
+                            Projects
+                        </a>
+                    </li>
+
+                    <li>
+                        <a href="{{ route('public.updates.index') }}"
+                            class="{{ request()->routeIs('public.updates.*') ? 'active' : '' }}">
+                            Journal
+                        </a>
+                    </li>
                 </ul>
                 <a class="header-cta ms-lg-3" href="{{ route('login') }}">
                     Staff portal <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
@@ -836,8 +849,8 @@
                     <h3 class="footer-heading">Explore</h3>
                     <ul class="footer-links">
                         <li><a href="{{ route('public.home') }}">Home</a></li>
-                        <li><a href="{{ route('public.home') }}#projects">Projects</a></li>
-                        <li><a href="{{ route('public.home') }}#updates">Progress journal</a></li>
+                        <li><a href="{{ route('public.projects.index') }}">Projects</a></li>
+                        <li><a href="{{ route('public.updates.index') }}">Progress journal</a></li>
                     </ul>
                 </div>
 
@@ -862,11 +875,16 @@
             <a href="{{ route('public.home') }}" data-mobile-nav="home">
                 <i class="bi bi-house-door" aria-hidden="true"></i><span>Home</span>
             </a>
-            <a href="{{ route('public.home') }}#projects" data-mobile-nav="projects">
-                <i class="bi bi-buildings" aria-hidden="true"></i><span>Projects</span>
+            <a href="{{ route('public.projects.index') }}"
+                class="{{ request()->routeIs('public.projects.*') ? 'active' : '' }}">
+                <i class="bi bi-buildings"></i>
+                <span>Projects</span>
             </a>
-            <a href="{{ route('public.home') }}#updates" data-mobile-nav="updates">
-                <i class="bi bi-journal-text" aria-hidden="true"></i><span>Journal</span>
+
+            <a href="{{ route('public.updates.index') }}"
+                class="{{ request()->routeIs('public.updates.*') ? 'active' : '' }}">
+                <i class="bi bi-journal-text"></i>
+                <span>Journal</span>
             </a>
             <a href="{{ route('login') }}">
                 <i class="bi bi-shield-lock" aria-hidden="true"></i><span>Portal</span>
@@ -877,75 +895,6 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
-            const header = document.getElementById('siteHeader');
-            const updateHeader = () => header?.classList.toggle('is-scrolled', window.scrollY > 8);
-            updateHeader();
-            window.addEventListener('scroll', updateHeader, {
-                passive: true
-            });
-
-            // Reveal elements only when motion is allowed.
-            const revealItems = document.querySelectorAll('[data-reveal]');
-            const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-            if ('IntersectionObserver' in window && !reduceMotion) {
-                const revealObserver = new IntersectionObserver((entries, observer) => {
-                    entries.forEach(entry => {
-                        if (entry.isIntersecting) {
-                            entry.target.classList.add('is-visible');
-                            observer.unobserve(entry.target);
-                        }
-                    });
-                }, {
-                    threshold: 0.08,
-                    rootMargin: '0px 0px -24px 0px'
-                });
-
-                revealItems.forEach(item => revealObserver.observe(item));
-            } else {
-                revealItems.forEach(item => item.classList.add('is-visible'));
-            }
-
-            // Keep the desktop and mobile section links in sync.
-            const navLinks = [...document.querySelectorAll('[data-nav-link], [data-mobile-nav]')];
-            const setActive = key => {
-                navLinks.forEach(link => {
-                    const active = (link.dataset.navLink || link.dataset.mobileNav) === key;
-                    link.classList.toggle('active', active);
-                    if (active && link.hasAttribute('data-nav-link')) {
-                        link.setAttribute('aria-current', 'location');
-                    } else if (link.hasAttribute('data-nav-link')) {
-                        link.removeAttribute('aria-current');
-                    }
-                });
-            };
-
-            const sections = ['projects', 'updates', 'about']
-                .map(id => document.getElementById(id))
-                .filter(Boolean);
-
-            if ('IntersectionObserver' in window && sections.length) {
-                const sectionObserver = new IntersectionObserver(entries => {
-                    const visible = entries
-                        .filter(entry => entry.isIntersecting)
-                        .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-
-                    if (visible) setActive(visible.target.id);
-                }, {
-                    rootMargin: '-20% 0px -62% 0px',
-                    threshold: [0, .15, .35, .6]
-                });
-
-                sections.forEach(section => sectionObserver.observe(section));
-            }
-
-            // Home is active when the page is at the top or has no section hash.
-            const syncHash = () => {
-                const id = window.location.hash.replace('#', '');
-                setActive(['projects', 'updates', 'about'].includes(id) ? id : 'home');
-            };
-            syncHash();
-            window.addEventListener('hashchange', syncHash);
 
             // Close the mobile menu after a navigation item is selected.
             document.querySelectorAll('#publicNavigation a').forEach(link => {
