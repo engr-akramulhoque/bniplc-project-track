@@ -621,12 +621,6 @@
             {{-- Page Content --}}
             <main class="app-content">
 
-                @if (isset($header))
-                    <div class="page-heading">
-                        {{ $header }}
-                    </div>
-                @endif
-
                 @if (session('status'))
                     <div class="alert alert-success alert-dismissible fade show" role="alert">
 
