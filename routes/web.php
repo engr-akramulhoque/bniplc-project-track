@@ -16,6 +16,8 @@ use App\Http\Controllers\PublicPortal\HomeController as PublicHomeController;
 use App\Http\Controllers\PublicPortal\ProjectController as PublicProjectController;
 use App\Http\Controllers\PublicPortal\UpdateController as PublicUpdateController;
 use App\Http\Controllers\Admin\RolePermissionController;
+use App\Http\Controllers\Admin\SystemSettingsController;
+use App\Http\Controllers\Notifications\NotificationCenterController;
 
 Route::get('/', [PublicHomeController::class, 'index'])->name('public.home');
 Route::get('/projects/{project:slug}/cover', [PublicProjectController::class, 'cover'])->name('public.projects.cover');
@@ -53,11 +55,11 @@ Route::middleware([
     Route::get('/updates', [UpdateController::class, 'index'])->middleware('permission:updates.view')->name('updates.index');
 
     Route::prefix('notifications')->name('notifications.')->group(function () {
-        Route::get('/', [\App\Http\Controllers\Notifications\NotificationCenterController::class, 'index'])->name('index');
-        Route::post('/read-all', [\App\Http\Controllers\Notifications\NotificationCenterController::class, 'readAll'])->name('read-all');
-        Route::post('/{id}/read', [\App\Http\Controllers\Notifications\NotificationCenterController::class, 'read'])->name('read');
-        Route::get('/preferences', [\App\Http\Controllers\Notifications\NotificationCenterController::class, 'preferences'])->name('preferences');
-        Route::put('/preferences', [\App\Http\Controllers\Notifications\NotificationCenterController::class, 'updatePreferences'])->name('preferences.update');
+        Route::get('/', [NotificationCenterController::class, 'index'])->name('index');
+        Route::post('/read-all', [NotificationCenterController::class, 'readAll'])->name('read-all');
+        Route::post('/{id}/read', [NotificationCenterController::class, 'read'])->name('read');
+        Route::get('/preferences', [NotificationCenterController::class, 'preferences'])->name('preferences');
+        Route::put('/preferences', [NotificationCenterController::class, 'updatePreferences'])->name('preferences.update');
     });
     Route::prefix('admin/roles')->name('admin.roles.')->group(function () {
         Route::get('/', [RolePermissionController::class, 'index'])->middleware('permission:roles.view|roles.create|roles.update|roles.delete')->name('index');
@@ -67,12 +69,12 @@ Route::middleware([
     });
 
     Route::prefix('admin/settings')->name('admin.settings.')->group(function () {
-        Route::get('/', [\App\Http\Controllers\Admin\SystemSettingsController::class, 'index'])->middleware('permission:settings.view|settings.manage')->name('index');
-        Route::put('/', [\App\Http\Controllers\Admin\SystemSettingsController::class, 'update'])->middleware('permission:settings.manage')->name('update');
-        Route::get('/roles', [\App\Http\Controllers\Admin\SystemSettingsController::class, 'roles'])->middleware('permission:roles.view|roles.update')->name('roles');
+        Route::get('/', [SystemSettingsController::class, 'index'])->middleware('permission:settings.view|settings.manage')->name('index');
+        Route::put('/', [SystemSettingsController::class, 'update'])->middleware('permission:settings.manage')->name('update');
+        Route::get('/roles', [SystemSettingsController::class, 'roles'])->middleware('permission:roles.view|roles.update')->name('roles');
         Route::put('/roles/{role}', [RolePermissionController::class, 'update'])->middleware('permission:roles.update')->name('roles.update');
-        Route::post('/backup', [\App\Http\Controllers\Admin\SystemSettingsController::class, 'backup'])->middleware('permission:backups.manage')->name('backup');
-        Route::get('/backup/{filename}', [\App\Http\Controllers\Admin\SystemSettingsController::class, 'downloadBackup'])->middleware('permission:backups.manage')->name('backup.download');
+        Route::post('/backup', [SystemSettingsController::class, 'backup'])->middleware('permission:backups.manage')->name('backup');
+        Route::get('/backup/{filename}', [SystemSettingsController::class, 'downloadBackup'])->middleware('permission:backups.manage')->name('backup.download');
     });
 
     Route::prefix('admin/notifications')->name('admin.notifications.')->middleware('permission:notifications.manage')->group(function () {
@@ -81,7 +83,7 @@ Route::middleware([
         Route::get('/email-logs', [\App\Http\Controllers\Notifications\NotificationAdminController::class, 'logs'])->name('logs');
     });
 
-    \Illuminate\Support\Facades\Route::prefix('director-feedback')->name('director-feedback.')->group(function () {
+    Route::prefix('director-feedback')->name('director-feedback.')->group(function () {
         Route::get('/', [\App\Http\Controllers\Feedback\DirectorFeedbackController::class, 'index'])->middleware('permission:director_feedback.view')->name('index');
         Route::get('/updates/{update}/create', [\App\Http\Controllers\Feedback\DirectorFeedbackController::class, 'create'])->middleware('permission:director_feedback.create')->name('create');
         Route::post('/updates/{update}', [\App\Http\Controllers\Feedback\DirectorFeedbackController::class, 'store'])->middleware('permission:director_feedback.create')->name('store');
@@ -165,9 +167,11 @@ Route::middleware([
         Route::post('/users/{user}/password-reset', [UserController::class, 'sendPasswordReset'])->middleware('permission:users.reset_password|users.manage')->name('users.password-reset');
         Route::post('/users/{user}/revoke-sessions', [UserController::class, 'revokeSessions'])->middleware('permission:users.reset_password|users.manage')->name('users.revoke-sessions');
         Route::post('/users/{user}/photo', [UserController::class, 'updatePhoto'])->middleware('permission:users.update|users.manage')->name('users.photo');
+        Route::delete('/users/{user}', [UserController::class, 'destroy'])->middleware('permission:users.delete|users.manage')->name('users.destroy');
 
         Route::get('/departments', [DepartmentController::class, 'index'])->middleware('permission:departments.view|departments.manage')->name('departments.index');
         Route::post('/departments', [DepartmentController::class, 'store'])->middleware('permission:departments.manage')->name('departments.store');
         Route::put('/departments/{department}', [DepartmentController::class, 'update'])->middleware('permission:departments.manage')->name('departments.update');
+        Route::delete('/departments/{department}', [DepartmentController::class, 'destroy'])->middleware('permission:departments.manage')->name('departments.destroy');
     });
 });
